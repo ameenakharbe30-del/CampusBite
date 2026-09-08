@@ -485,17 +485,28 @@ function clearCart() {
 // ===============================
 
 function goToCheckout() {
+    const studentEmail = localStorage.getItem("studentEmail");
+
+    if (!studentEmail) {
+        showMessage("Please login before checkout.");
+        return;
+    }
+
+    const cartKey = getCartKey();
+
     const cart =
-        JSON.parse(localStorage.getItem("cart")) || [];
+        JSON.parse(localStorage.getItem(cartKey)) || [];
 
     if (cart.length === 0) {
         showMessage("Your cart is empty.");
         return;
     }
 
-    window.location.href =
-        "checkout.html";
+    window.location.href = "checkout.html";
 }
+
+
+
 
 
 // ===============================
@@ -503,8 +514,12 @@ function goToCheckout() {
 // ===============================
 
 function showCheckout() {
+
+    // Get the logged-in student's cart
+    const cartKey = getCartKey();
+
     const cart =
-        JSON.parse(localStorage.getItem("cart")) || [];
+        JSON.parse(localStorage.getItem(cartKey)) || [];
 
     const items =
         document.getElementById("checkout-items");
@@ -524,6 +539,7 @@ function showCheckout() {
     let amount = 0;
 
     if (cart.length === 0) {
+
         items.innerHTML = `
             <div class="text-center py-8">
                 <p class="text-gray-500">
@@ -552,6 +568,7 @@ function showCheckout() {
     }
 
     cart.forEach(function (item) {
+
         const itemTotal =
             Number(item.price) *
             Number(item.quantity);
@@ -586,26 +603,19 @@ function showCheckout() {
     }
 }
 
-
 // ===============================
 // PLACE ORDER
 // ===============================
 
 async function placeOrder() {
 
-    const name =
-        document.getElementById("name");
+    const name = document.getElementById("name");
+    const phone = document.getElementById("phone");
+    const location = document.getElementById("location");
 
-    const phone =
-        document.getElementById("phone");
-
-    const location =
-        document.getElementById("location");
-
-    const payment =
-        document.querySelector(
-            'input[name="payment"]:checked'
-        );
+    const payment = document.querySelector(
+        'input[name="payment"]:checked'
+    );
 
     // Check fields
     if (!name || !phone || !location) {
@@ -617,48 +627,45 @@ async function placeOrder() {
         phone.value.trim() === "" ||
         location.value.trim() === ""
     ) {
-        showMessage(
-            "Please fill all the details."
-        );
+        showMessage("Please fill all the details.");
         return;
     }
 
     // Check payment
     if (!payment) {
-        showMessage(
-            "Please select a payment method."
-        );
+        showMessage("Please select a payment method.");
         return;
     }
-
-    // Get cart
-    const cart =
-        JSON.parse(
-            localStorage.getItem("cart")
-        ) || [];
-
-    if (cart.length === 0) {
-        showMessage(
-            "Your cart is empty."
-        );
-        return;
-    }
-
-    // Get canteen
-    const canteen =
-        cart[0].canteen;
 
     // Get logged-in student's email
     const studentEmail =
         localStorage.getItem("studentEmail");
 
-    // Check student login
     if (!studentEmail) {
         showMessage(
             "Please login before placing an order."
         );
         return;
     }
+
+    // Student-specific cart
+    const cartKey =
+        "cart_" + studentEmail.toLowerCase();
+
+    const cart =
+        JSON.parse(
+            localStorage.getItem(cartKey)
+        ) || [];
+
+    // Check cart
+    if (cart.length === 0) {
+        showMessage("Your cart is empty.");
+        return;
+    }
+
+    // Get canteen
+    const canteen =
+        cart[0].canteen;
 
     // Order data
     const orderData = {
@@ -701,7 +708,7 @@ async function placeOrder() {
 
         const response =
             await fetch(
-                "http://127.0.0.1:8000/api/create-order/",
+                "https://campusbite-1as0.onrender.com/api/create-order/",
                 {
                     method: "POST",
 
@@ -711,9 +718,7 @@ async function placeOrder() {
                     },
 
                     body:
-                        JSON.stringify(
-                            orderData
-                        )
+                        JSON.stringify(orderData)
                 }
             );
 
@@ -735,10 +740,7 @@ async function placeOrder() {
             return;
         }
 
-        // =========================
-        // SAVE FRONTEND ORDER
-        // =========================
-
+        // Save frontend order
         const order = {
 
             orderId:
@@ -786,8 +788,8 @@ async function placeOrder() {
             phone.value.trim()
         );
 
-        // Clear cart
-        localStorage.removeItem("cart");
+        // Clear THIS student's cart
+        localStorage.removeItem(cartKey);
 
         updateCartCount();
 
@@ -807,6 +809,9 @@ async function placeOrder() {
         );
     }
 }
+
+
+
 
 
 // ===============================

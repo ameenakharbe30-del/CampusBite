@@ -129,11 +129,10 @@
         try {
 
             // Get orders using student email
-            const response = await fetch(
-                "http://127.0.0.1:8000/api/my-orders/?email=" +
-                encodeURIComponent(studentEmail)
-            );
-
+      const response = await fetch(
+    "https://campusbite-1as0.onrender.com/api/my-orders/?email=" +
+    encodeURIComponent(studentEmail)
+);
 
             if (!response.ok) {
                 throw new Error("Could not load orders");
