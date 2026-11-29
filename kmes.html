@@ -186,6 +186,9 @@
             : ''}"
             
         alt="${item.name}"
+        loading="lazy"
+        decoding="async"
+        onerror="this.parentElement.hidden = true"
         class="h-full w-full object-cover"
     >
 </div>
@@ -276,7 +279,6 @@
 
     </script>
 
-<script src="script.js"></script>
 </body>
 
 </html>

@@ -770,7 +770,7 @@ async function updateOrderStatus(orderId, newStatus) {
     try {
 
         const response = await fetch(
-            "http://127.0.0.1:8000/api/update-order-status/",
+            "https://campusbite-1as0.onrender.com/api/update-order-status/",
             {
                 method: "POST",
 

@@ -1,251 +1,112 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
+    <meta name="theme-color" content="#fff7ed">
     <link rel="stylesheet" href="src/output.css">
-
-    <title>My Profile - KMES Canteen</title>
+    <title>My Profile - CampusBite</title>
 </head>
+<body class="min-h-screen bg-stone-50 text-gray-800">
+    <script src="student-auth.js"></script>
 
-<body class="bg-gray-50 text-gray-800 min-h-screen">
-
-    <!-- Navbar -->
-    <nav class="bg-white border-b border-gray-200 shadow-sm">
-
-        <div class="max-w-6xl mx-auto px-6 py-4
-                    flex items-center justify-between">
-
-            <!-- Logo -->
-            <a href="index.html"
-               class="text-2xl font-bold text-orange-600">
-                KMES Campus Canteen
+    <nav class="sticky top-0 z-40 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur">
+        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
+            <a href="index.html" class="flex shrink-0 items-center gap-2.5 text-lg font-extrabold tracking-tight text-gray-900 sm:text-xl">
+                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-600 text-sm font-black text-white shadow-sm">CB</span>
+                Campus<span class="-ml-2 text-orange-600">Bite</span>
             </a>
-
-            <!-- Navigation -->
-            <div class="flex items-center gap-6">
-
-                <!-- My Orders -->
-    <a href="orders.html"
-       class="px-4 py-2.5 text-gray-700 font-semibold
-              rounded-lg hover:bg-orange-50 hover:text-orange-600
-              transition">
-        My Orders
-    </a>
-
-    <!-- Cart -->
-    <a href="cart.html"
-       class="flex items-center gap-2
-              bg-orange-500 hover:bg-orange-600
-              text-white font-semibold
-              px-4 py-2.5 rounded-lg transition">
-
-        🛒
-        <span>Cart</span>
-
-        <span id="cart-count"
-              class="bg-white text-orange-600
-                     min-w-[24px] h-6 px-1.5
-                     flex items-center justify-center
-                     rounded-full text-sm font-bold">
-            0
-        </span>
-
-    </a>
-              
+            <div class="ml-auto flex items-center gap-2 sm:gap-3">
+                <a href="orders.html" class="whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-orange-50 hover:text-orange-700 sm:px-4">My Orders</a>
+                <a href="cart.html" class="flex items-center gap-2 whitespace-nowrap rounded-xl bg-orange-600 px-3 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-orange-700 focus:outline-none focus:ring-4 focus:ring-orange-200 sm:px-4">
+                    <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 2-1.6L22 7H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+                    Cart <span id="cart-count" class="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-xs font-bold text-orange-700">0</span>
+                </a>
             </div>
-
         </div>
-
     </nav>
 
-
-    <!-- Profile Section -->
-
-    <main class="max-w-3xl mx-auto px-6 py-12">
-
-        <!-- Heading -->
-
-        <div class="text-center mb-8">
-
-            <p class="text-sm font-semibold tracking-widest
-                      text-orange-600 mb-2">
-                ACCOUNT
+    <main class="mx-auto max-w-5xl px-4 py-9 sm:px-6 sm:py-14">
+        <header class="mb-8 sm:mb-10">
+            <p class="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-100 bg-orange-50 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-orange-700">
+                <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-orange-500"></span> Student account
             </p>
+            <h1 class="text-3xl font-black tracking-tight text-gray-950 sm:text-4xl">Your profile</h1>
+            <p class="mt-2 max-w-xl leading-6 text-gray-600">View your account details and keep track of your campus orders.</p>
+        </header>
 
-            <h1 class="text-4xl font-bold text-gray-900">
-                My Profile
-            </h1>
-
-            <p class="text-gray-500 mt-2">
-                Manage your student account
-            </p>
-
-        </div>
-
-
-        <!-- Profile Card -->
-
-        <div class="bg-white border border-gray-200
-                    rounded-2xl shadow-sm overflow-hidden">
-
-            <!-- Profile Header -->
-
-            <div class="bg-orange-50 px-6 py-8 text-center">
-
-                <div class="w-20 h-20 mx-auto
-                            bg-orange-500 text-white
-                            rounded-full flex items-center
-                            justify-center text-3xl
-                            font-bold">
-
-                    👤
-
+        <div class="grid gap-6 lg:grid-cols-[0.85fr_1.5fr] lg:gap-8">
+            <section aria-labelledby="profile-name" class="overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-sm">
+                <div class="bg-gradient-to-br from-orange-500 via-orange-600 to-amber-600 px-6 pb-7 pt-8 text-center text-white sm:px-8">
+                    <div id="profile-avatar" role="img" aria-label="Student initials" class="mx-auto flex h-24 w-24 items-center justify-center rounded-full border-4 border-white/70 bg-white text-3xl font-black text-orange-700 shadow-lg">S</div>
+                    <h2 id="profile-name" class="mt-5 break-words text-2xl font-extrabold">Student</h2>
+                    <p class="mt-1 text-sm font-medium text-orange-50">CampusBite student</p>
                 </div>
-
-                <h2 id="profile-name"
-                    class="text-2xl font-bold text-gray-900 mt-4">
-                    Student
-                </h2>
-
-                <p class="text-gray-500 mt-1">
-                    KMES Canteen Student
-                </p>
-
-            </div>
-
-
-            <!-- Profile Details -->
-
-            <div class="p-6 space-y-5">
-
-                <!-- Email -->
-
-                <div class="border-b border-gray-100 pb-5">
-
-                    <p class="text-xs font-semibold
-                              uppercase tracking-wide
-                              text-gray-400 mb-1">
-                        Email
-                    </p>
-
-                    <p id="profile-email"
-                       class="text-gray-900 font-medium">
-                        Loading...
-                    </p>
-
+                <div class="space-y-3 p-5 sm:p-6">
+                    <a href="orders.html" class="flex items-center justify-between rounded-2xl border border-gray-100 bg-gray-50 px-4 py-3.5 text-sm font-bold text-gray-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700">
+                        <span class="flex items-center gap-3"><span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-orange-600 shadow-sm">01</span> View my orders</span><span aria-hidden="true">&rarr;</span>
+                    </a>
+                    <a href="index.html#canteens" class="flex items-center justify-between rounded-2xl border border-gray-100 bg-gray-50 px-4 py-3.5 text-sm font-bold text-gray-700 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700">
+                        <span class="flex items-center gap-3"><span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-orange-600 shadow-sm">02</span> Browse canteens</span><span aria-hidden="true">&rarr;</span>
+                    </a>
                 </div>
+            </section>
 
-
-                <!-- Username -->
-
-                <div class="border-b border-gray-100 pb-5">
-
-                    <p class="text-xs font-semibold
-                              uppercase tracking-wide
-                              text-gray-400 mb-1">
-                        Username
-                    </p>
-
-                    <p id="profile-username"
-                       class="text-gray-900 font-medium">
-                        Loading...
-                    </p>
-
-                </div>
-
-
-                <!-- Account Status -->
-
-                <div>
-
-                    <p class="text-xs font-semibold
-                              uppercase tracking-wide
-                              text-gray-400 mb-1">
-                        Account Status
-                    </p>
-
-                    <span class="inline-block
-                                 bg-green-100 text-green-700
-                                 px-3 py-1 rounded-full
-                                 text-sm font-semibold">
-                        Active
+            <section aria-labelledby="account-details-heading" class="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+                <div class="flex flex-wrap items-start justify-between gap-4 border-b border-gray-100 px-5 py-5 sm:px-7 sm:py-6">
+                    <div>
+                        <h2 id="account-details-heading" class="text-xl font-extrabold tracking-tight text-gray-900">Account details</h2>
+                        <p class="mt-1 text-sm text-gray-500">Your sign-in information</p>
+                    </div>
+                    <span class="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+                        <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Signed in
                     </span>
-
                 </div>
-
-            </div>
-
-
-            <!-- Logout -->
-
-            <div class="px-6 py-6
-                        bg-gray-50 border-t border-gray-200">
-
-                <button onclick="logoutStudent()"
-                        class="w-full border border-red-500
-                               text-red-600 hover:bg-red-50
-                               font-semibold py-3 rounded-xl
-                               transition">
-
-                    Logout
-
-                </button>
-
-            </div>
-
+                <dl class="space-y-4 px-5 py-5 sm:px-7 sm:py-6">
+                    <div class="rounded-2xl border border-gray-100 bg-gray-50/80 p-4 sm:p-5">
+                        <dt class="text-xs font-bold uppercase tracking-widest text-gray-500">Email address</dt>
+                        <dd id="profile-email" class="mt-2 break-all text-base font-semibold text-gray-900">Loading...</dd>
+                    </div>
+                    <div class="rounded-2xl border border-gray-100 bg-gray-50/80 p-4 sm:p-5">
+                        <dt class="text-xs font-bold uppercase tracking-widest text-gray-500">Username</dt>
+                        <dd id="profile-username" class="mt-2 break-all text-base font-semibold text-gray-900">Loading...</dd>
+                    </div>
+                    <p class="flex gap-2 text-sm leading-6 text-gray-500"><span aria-hidden="true" class="mt-0.5 font-bold text-orange-600">i</span> Your account keeps your cart and order history connected to you.</p>
+                </dl>
+                <div class="border-t border-gray-100 bg-white px-5 py-5 sm:px-7">
+                    <button type="button" onclick="logoutStudent()" class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-5 py-3 font-bold text-red-700 transition hover:border-red-300 hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-100 sm:w-auto">
+                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+                        Sign out
+                    </button>
+                </div>
+            </section>
         </div>
-
     </main>
 
-
     <script src="script.js"></script>
-
     <script>
-
-        // Load student information
-
-        const studentEmail =
-            localStorage.getItem("studentEmail");
-
-        const studentUsername =
-            localStorage.getItem("studentUsername");
-
+        const studentEmail = localStorage.getItem("studentEmail");
+        const studentUsername = localStorage.getItem("studentUsername");
 
         if (!studentEmail) {
-
-            window.location.href =
-                "student-login.html";
-
+            window.location.href = "student-login.html";
         } else {
-
-            document.getElementById("profile-email")
-                .textContent = studentEmail;
-
-            document.getElementById("profile-username")
-                .textContent =
-                studentUsername || studentEmail;
-
+            const profileName = (studentUsername || studentEmail.split("@")[0]).trim();
+            const displayName = profileName.includes("@") ? profileName.split("@")[0] : profileName;
+            const initials = displayName.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join("") || "S";
+            document.getElementById("profile-name").textContent = displayName;
+            document.getElementById("profile-avatar").textContent = initials;
+            document.getElementById("profile-email").textContent = studentEmail;
+            document.getElementById("profile-username").textContent = studentUsername || displayName;
         }
 
-
-        // Logout
-
         function logoutStudent() {
-
             localStorage.removeItem("studentEmail");
             localStorage.removeItem("studentUsername");
             localStorage.removeItem("studentLoggedIn");
             localStorage.removeItem("customerPhone");
-
-            window.location.href =
-                "student-login.html";
+            window.location.href = "student-login.html";
         }
-
     </script>
-
 </body>
-
 </html>

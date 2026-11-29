@@ -71,7 +71,7 @@ async function staffLogin() {
     try {
 
         const response = await fetch(
-            "http://127.0.0.1:8000/api/staff-login/",
+            "https://campusbite-1as0.onrender.com/api/staff-login/",
             {
                 method: "POST",
 

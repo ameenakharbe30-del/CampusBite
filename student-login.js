@@ -1,6 +1,12 @@
 const loginForm = document.getElementById("student-login-form");
 const loginError = document.getElementById("login-error");
 
+// Wake the hosted API while the student fills in the form. Free hosted
+// instances may be suspended after inactivity, which otherwise adds the
+// cold-start delay to the login button click.
+fetch("https://campusbite-1as0.onrender.com/", { method: "GET", cache: "no-store" })
+    .catch(() => {});
+
 loginForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
@@ -12,7 +18,7 @@ loginForm.addEventListener("submit", async function (event) {
 
     try {
         const response = await fetch(
-           "https://campusbite-1as0.onrender.com/api/student-login/",
+            "https://campusbite-1as0.onrender.com/api/student-login/",
             {
                 method: "POST",
                 headers: {
@@ -27,7 +33,7 @@ loginForm.addEventListener("submit", async function (event) {
 
         const data = await response.json();
 
-        if (data.success) {
+        if (response.ok && data.success) {
 
             // Save logged-in student
             localStorage.setItem("studentEmail", data.email);
