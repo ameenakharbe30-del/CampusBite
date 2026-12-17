@@ -60,7 +60,19 @@ loginForm.addEventListener("submit", async function (event) {
             loginError.textContent =
                 data.error || "Unable to login";
 
-            if (data.error && data.error.startsWith("Code expired")) {
+            if (data.error && data.error.startsWith("A code was sent recently")) {
+                // A previous request already sent a code; keep the user on
+                // the verification step so they can enter that existing code.
+                verificationEmail = email;
+                awaitingCode = true;
+                verificationStep.classList.remove("hidden");
+                const codeInput = document.getElementById("verification-code");
+                codeInput.required = true;
+                codeInput.focus();
+                document.getElementById("password").disabled = true;
+                document.getElementById("student-email").disabled = true;
+                loginForm.querySelector('button[type="submit"]').textContent = "Verify and continue";
+            } else if (data.error && data.error.startsWith("Code expired")) {
                 awaitingCode = false;
                 verificationStep.classList.add("hidden");
                 document.getElementById("verification-code").required = false;
