@@ -85,19 +85,21 @@
 
     <script src="script.js"></script>
     <script>
-        const studentEmail = localStorage.getItem("studentEmail");
-        const studentUsername = localStorage.getItem("studentUsername");
+        // student-auth.js already declares studentEmail at the top level, so
+        // use page-specific names here to avoid a lexical redeclaration error.
+        const profileEmailValue = localStorage.getItem("studentEmail");
+        const profileUsernameValue = localStorage.getItem("studentUsername");
 
-        if (!studentEmail) {
+        if (!profileEmailValue) {
             window.location.href = "student-login.html";
         } else {
-            const profileName = (studentUsername || studentEmail.split("@")[0]).trim();
+            const profileName = (profileUsernameValue || profileEmailValue.split("@")[0]).trim();
             const displayName = profileName.includes("@") ? profileName.split("@")[0] : profileName;
             const initials = displayName.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join("") || "S";
             document.getElementById("profile-name").textContent = displayName;
             document.getElementById("profile-avatar").textContent = initials;
-            document.getElementById("profile-email").textContent = studentEmail;
-            document.getElementById("profile-username").textContent = studentUsername || displayName;
+            document.getElementById("profile-email").textContent = profileEmailValue;
+            document.getElementById("profile-username").textContent = profileUsernameValue || displayName;
         }
 
         function logoutStudent() {
