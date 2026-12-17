@@ -1,5 +1,8 @@
 const loginForm = document.getElementById("student-login-form");
 const loginError = document.getElementById("login-error");
+const verificationStep = document.getElementById("verification-step");
+let verificationEmail = "";
+let awaitingCode = false;
 
 // Wake the hosted API while the student fills in the form. Free hosted
 // instances may be suspended after inactivity, which otherwise adds the
@@ -18,22 +21,31 @@ loginForm.addEventListener("submit", async function (event) {
 
     try {
         const response = await fetch(
-            "https://campusbite-1as0.onrender.com/api/student-login/",
+            awaitingCode ? "https://campusbite-1as0.onrender.com/api/student-login/verify/" : "https://campusbite-1as0.onrender.com/api/student-login/",
             {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
-                    email: email,
-                    password: password
+                    email: awaitingCode ? verificationEmail : email,
+                    ...(awaitingCode ? { code: document.getElementById("verification-code").value.trim() } : { password })
                 })
             }
         );
 
         const data = await response.json();
 
-        if (response.ok && data.success) {
+        if (response.ok && data.verification_required) {
+            verificationEmail = data.email;
+            awaitingCode = true;
+            verificationStep.classList.remove("hidden");
+            document.getElementById("verification-code").required = true;
+            document.getElementById("password").disabled = true;
+            document.getElementById("student-email").disabled = true;
+            loginForm.querySelector('button[type="submit"]').textContent = "Verify and continue";
+            document.getElementById("verification-code").focus();
+        } else if (response.ok && data.success) {
 
             // Save logged-in student
             localStorage.setItem("studentEmail", data.email);
@@ -47,6 +59,15 @@ loginForm.addEventListener("submit", async function (event) {
 
             loginError.textContent =
                 data.error || "Unable to login";
+
+            if (data.error && data.error.startsWith("Code expired")) {
+                awaitingCode = false;
+                verificationStep.classList.add("hidden");
+                document.getElementById("verification-code").required = false;
+                document.getElementById("password").disabled = false;
+                document.getElementById("student-email").disabled = false;
+                loginForm.querySelector('button[type="submit"]').textContent = "Send verification code";
+            }
 
             loginError.classList.remove("hidden");
         }
