@@ -1,6 +1,8 @@
 import json
 import logging
 import secrets
+import urllib.error
+import urllib.request
 from datetime import timedelta
 from decimal import Decimal
 
@@ -18,6 +20,47 @@ from django.contrib.auth.hashers import make_password
 from .models import Canteen, MenuItem, Order, OrderItem, EmailLoginChallenge
 
 logger = logging.getLogger(__name__)
+
+
+def _send_student_login_code(email, code):
+    """Use Brevo over HTTPS when configured; otherwise use Django SMTP."""
+    from django.conf import settings
+
+    subject = "Your CampusBite verification code"
+    message = (
+        f"Your CampusBite sign-in code is {code}. It expires in 10 minutes. "
+        "If you did not request it, you can ignore this email."
+    )
+    api_key = getattr(settings, "BREVO_API_KEY", "")
+    if api_key:
+        if not settings.DEFAULT_FROM_EMAIL:
+            raise RuntimeError("DEFAULT_FROM_EMAIL must be a verified Brevo sender")
+        payload = json.dumps({
+            "sender": {"name": "CampusBite", "email": settings.DEFAULT_FROM_EMAIL},
+            "to": [{"email": email}],
+            "subject": subject,
+            "textContent": message,
+        }).encode("utf-8")
+        request = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=payload,
+            headers={
+                "accept": "application/json",
+                "api-key": api_key,
+                "content-type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=12) as response:
+                if response.status < 200 or response.status >= 300:
+                    raise RuntimeError(f"Brevo returned HTTP {response.status}")
+        except urllib.error.HTTPError as exc:
+            logger.error("Brevo email API returned HTTP %s: %s", exc.code, exc.read(1000).decode("utf-8", "replace"))
+            raise
+        return
+
+    send_mail(subject, message, None, [email], fail_silently=False)
 
 
 def _json_body(request):
@@ -705,13 +748,7 @@ def student_login(request):
         challenge.set_code(code)
         challenge.save()
         try:
-            send_mail(
-                "Your CampusBite verification code",
-                f"Your CampusBite sign-in code is {code}. It expires in 10 minutes. If you did not request it, you can ignore this email.",
-                None,
-                [email],
-                fail_silently=False,
-            )
+            _send_student_login_code(email, code)
         except Exception:
             challenge.delete()
             logger.exception("Unable to send student login verification email")
