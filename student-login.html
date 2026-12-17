@@ -30,7 +30,7 @@
     </h1>
 
     <p class="text-gray-500 mt-2">
-        Enter your email and create a password to continue
+        Sign in securely with a code sent to your email
     </p>
 
 </div>
@@ -80,6 +80,12 @@
                 <p id="login-error"
                    class="hidden text-sm text-red-600 mb-4">
                 </p>
+
+                <div id="verification-step" class="hidden mb-5">
+                    <label for="verification-code" class="block text-sm font-medium text-gray-700 mb-2">Email verification code</label>
+                    <input type="text" id="verification-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit code" class="w-full px-4 py-3 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-orange-500">
+                    <p class="text-xs text-gray-500 mt-2">Check your inbox. The code expires in 10 minutes.</p>
+                </div>
 
                 <!-- Login Button -->
                 <button
