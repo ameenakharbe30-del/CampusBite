@@ -10,7 +10,8 @@ from orders.views import (
     worker_orders,
     update_order_status,
     staff_login,
-    student_login
+    student_login,
+    verify_student_login
 )
 
 
@@ -78,5 +79,6 @@ urlpatterns = [
     "api/student-login/",
     student_login
 ),
+    path("api/student-login/verify/", verify_student_login),
 
 ]

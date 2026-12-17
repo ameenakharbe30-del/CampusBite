@@ -1,11 +1,36 @@
 import json
+import logging
+import secrets
+from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
+from django.db import transaction
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
+from django.utils import timezone
+from django.contrib.auth.hashers import make_password
 
-from .models import Canteen, MenuItem, Order, OrderItem
+from .models import Canteen, MenuItem, Order, OrderItem, EmailLoginChallenge
+
+logger = logging.getLogger(__name__)
+
+
+def _json_body(request):
+    """Parse a bounded JSON request and reject malformed/non-object payloads."""
+    if len(request.body) > 64 * 1024:
+        raise ValueError("Request body is too large")
+    try:
+        payload = json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        raise ValueError("Invalid JSON")
+    if not isinstance(payload, dict):
+        raise ValueError("JSON body must be an object")
+    return payload
 
 
 def kmes_menu(request):
@@ -87,7 +112,6 @@ def gm_menu(request):
 
 
 
-@csrf_exempt
 def create_order(request):
 
     if request.method != "POST":
@@ -99,7 +123,7 @@ def create_order(request):
 
     try:
 
-        data = json.loads(request.body)
+        data = _json_body(request)
 
         name = data.get("name")
         phone = data.get("phone")
@@ -112,7 +136,7 @@ def create_order(request):
 
         # Check required details
 
-        if not name or not phone or not location:
+        if not all(isinstance(value, str) for value in (name, phone, location)) or not name.strip() or not phone.strip() or not location.strip():
 
             return JsonResponse(
                 {"error": "Please fill all details"},
@@ -120,15 +144,21 @@ def create_order(request):
             )
 
 
-        if not payment:
+        if payment not in dict(Order.PAYMENT_CHOICES):
 
             return JsonResponse(
                 {"error": "Please select payment method"},
                 status=400
             )
 
+        if payment == "UPI":
+            return JsonResponse(
+                {"error": "Verified UPI checkout is not configured"},
+                status=400
+            )
 
-        if not items:
+
+        if not isinstance(items, list) or not items or len(items) > 50:
 
             return JsonResponse(
                 {"error": "Cart is empty"},
@@ -138,14 +168,49 @@ def create_order(request):
 
         # Find canteen
 
-        canteen = Canteen.objects.get(
-            name=canteen_name
-        )
+        if not isinstance(canteen_name, str):
+            return JsonResponse({"error": "Canteen is required"}, status=400)
+        canteen = Canteen.objects.get(name=canteen_name)
+
+        # Validate the complete cart before writing anything. Prices always come
+        # from the server and every item must belong to the selected canteen.
+        quantities = {}
+        for item in items:
+            if not isinstance(item, dict):
+                return JsonResponse({"error": "Invalid cart item"}, status=400)
+            try:
+                item_id = int(item.get("id"))
+                quantity = int(item.get("quantity"))
+            except (TypeError, ValueError):
+                return JsonResponse({"error": "Invalid item or quantity"}, status=400)
+            if item_id <= 0 or quantity < 1 or quantity > 99:
+                return JsonResponse({"error": "Invalid item or quantity"}, status=400)
+            quantities[item_id] = quantities.get(item_id, 0) + quantity
+            if quantities[item_id] > 99:
+                return JsonResponse({"error": "Quantity limit exceeded"}, status=400)
+        menu_items = {
+            menu_item.id: menu_item
+            for menu_item in MenuItem.objects.filter(
+                id__in=quantities, canteen=canteen, available=True
+            )
+        }
+        if len(menu_items) != len(quantities):
+            return JsonResponse({"error": "One or more menu items are unavailable"}, status=400)
+        if student_email:
+            if not isinstance(student_email, str):
+                return JsonResponse({"error": "Invalid student email"}, status=400)
+            try:
+                validate_email(student_email)
+            except ValidationError:
+                return JsonResponse({"error": "Invalid student email"}, status=400)
+        name, phone, location = name.strip()[:100], phone.strip()[:15], location.strip()[:255]
+        service_fee = Decimal("10.00") if location.startswith("Delivery:") else Decimal("0.00")
 
 
         # Create order
 
-        order = Order.objects.create(
+        with transaction.atomic():
+            order = Order.objects.create(
 
             customer_name=name,
 
@@ -163,44 +228,26 @@ def create_order(request):
         )
 
 
-        total = 0
+            total = Decimal("0.00")
 
 
         # Add items
 
-        for item in items:
-
-            menu_item = MenuItem.objects.get(
-                id=item["id"]
-            )
-
-            quantity = int(
-                item["quantity"]
-            )
-
-            price = menu_item.price
-
-            total += price * quantity
-
-
-            OrderItem.objects.create(
-
-                order=order,
-
-                menu_item=menu_item,
-
-                quantity=quantity,
-
-                price=price
-
-            )
+            for item_id, quantity in quantities.items():
+                menu_item = menu_items[item_id]
+                price = menu_item.price
+                total += price * quantity
+                OrderItem.objects.create(
+                    order=order, menu_item=menu_item,
+                    quantity=quantity, price=price
+                )
 
 
         # Update total
 
-        order.total = total
-
-        order.save()
+            total += service_fee
+            order.total = total
+            order.save(update_fields=["total"])
 
 
         return JsonResponse({
@@ -211,7 +258,9 @@ def create_order(request):
 
             "status": order.status,
 
-            "total": float(order.total)
+            "total": float(order.total),
+
+            "service_fee": float(service_fee)
 
         })
 
@@ -224,20 +273,11 @@ def create_order(request):
         )
 
 
-    except MenuItem.DoesNotExist:
-
-        return JsonResponse(
-            {"error": "Menu item not found"},
-            status=404
-        )
-
-
-    except Exception as e:
-
-        return JsonResponse(
-            {"error": str(e)},
-            status=500
-        )
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=400)
+    except Exception:
+        logger.exception("Order creation failed")
+        return JsonResponse({"error": "Unable to create order"}, status=500)
 
 
 
@@ -643,57 +683,77 @@ def student_login(request):
                 status=400
             )
 
-        # Check if this email already exists
+        try:
+            validate_email(email)
+        except ValidationError:
+            return JsonResponse({"error": "Enter a valid email address"}, status=400)
+
         user = User.objects.filter(email__iexact=email).first()
+        if user:
+            authenticated_user = authenticate(username=user.username, password=password)
+            if authenticated_user is None:
+                return JsonResponse({"error": "Invalid password"}, status=401)
 
-        # ---------------------------------
-        # NEW STUDENT
-        # ---------------------------------
-        if user is None:
+        # Send the verification code only after the password is accepted.
+        now = timezone.now()
+        recent = EmailLoginChallenge.objects.filter(email__iexact=email, created_at__gte=now - timedelta(minutes=1)).exists()
+        if recent:
+            return JsonResponse({"error": "A code was sent recently. Please wait a minute before requesting another."}, status=429)
 
-            # Create account automatically
-            user = User.objects.create_user(
-                username=email,
-                email=email,
-                password=password
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        challenge = EmailLoginChallenge(email=email, password_hash=make_password(password), expires_at=now + timedelta(minutes=10))
+        challenge.set_code(code)
+        challenge.save()
+        try:
+            send_mail(
+                "Your CampusBite verification code",
+                f"Your CampusBite sign-in code is {code}. It expires in 10 minutes. If you did not request it, you can ignore this email.",
+                None,
+                [email],
+                fail_silently=False,
             )
+        except Exception:
+            challenge.delete()
+            logger.exception("Unable to send student login verification email")
+            return JsonResponse({"error": "Email delivery is not configured. Please contact the site administrator."}, status=503)
 
-            return JsonResponse({
-                "success": True,
-                "message": "Account created successfully",
-                "email": email,
-                "username": user.username,
-                "redirect": "index.html"
-            })
-
-        # ---------------------------------
-        # EXISTING STUDENT
-        # ---------------------------------
-
-        authenticated_user = authenticate(
-            username=user.username,
-            password=password
-        )
-
-        if authenticated_user is not None:
-
-            return JsonResponse({
-                "success": True,
-                "message": "Login successful",
-                "email": email,
-                "username": user.username,
-                "redirect": "index.html"
-            })
-
-        # Password doesn't match
-        return JsonResponse(
-            {"error": "Invalid password"},
-            status=401
-        )
+        # Do not report a successful login until the code is verified. This
+        # also prevents older frontend code from treating the send step as login.
+        return JsonResponse({"verification_required": True, "email": email, "message": "Verification code sent"})
 
     except Exception as e:
+        logger.exception("Student login verification request failed")
+        return JsonResponse({"error": "Unable to start verification"}, status=500)
 
-        return JsonResponse(
-            {"error": str(e)},
-            status=500
-        )
+
+@csrf_exempt
+def verify_student_login(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "Only POST requests are allowed"}, status=405)
+    try:
+        data = _json_body(request)
+        email = data.get("email", "").strip().lower()
+        code = data.get("code", "").strip()
+        if not email or len(code) != 6 or not code.isdigit():
+            return JsonResponse({"error": "Enter the six-digit code"}, status=400)
+        challenge = EmailLoginChallenge.objects.filter(email__iexact=email).order_by("-created_at").first()
+        if not challenge or challenge.expires_at <= timezone.now():
+            return JsonResponse({"error": "Code expired. Please start again."}, status=400)
+        if challenge.attempts >= 5:
+            challenge.delete()
+            return JsonResponse({"error": "Too many incorrect attempts. Please start again."}, status=429)
+        if not challenge.check_code(code):
+            challenge.attempts += 1
+            challenge.save(update_fields=["attempts"])
+            return JsonResponse({"error": "Incorrect verification code"}, status=401)
+
+        user = User.objects.filter(email__iexact=email).first()
+        if user is None:
+            user = User.objects.create_user(username=email, email=email, password=None)
+            user.password = challenge.password_hash
+            user.save(update_fields=["password"])
+        challenge.delete()
+        return JsonResponse({"success": True, "email": email, "username": user.username, "redirect": "index.html"})
+    except Exception:
+        logger.exception("Student login code verification failed")
+        return JsonResponse({"error": "Unable to verify code"}, status=500)
