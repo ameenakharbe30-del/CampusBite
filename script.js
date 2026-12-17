@@ -2,6 +2,12 @@
 // MESSAGE BOX
 // ===============================
 
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>\"']/g, function (character) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[character];
+    });
+}
+
 function showMessage(message) {
     let box = document.getElementById("message-box");
 
@@ -280,7 +286,7 @@ function showCart() {
                 <div>
 
                     <h3 class="text-lg font-semibold text-gray-900">
-                        ${item.name}
+                        ${escapeHTML(item.name)}
                     </h3>
 
                     <p class="text-sm text-gray-500 mt-1">
@@ -529,9 +535,24 @@ function showCheckout() {
 
     const finalTotal =
         document.getElementById("final-total");
-
+    const locationSelect = document.getElementById("location");
+    const destinationWrap = document.getElementById("delivery-destination-wrap");
+    const serviceFeeDisplay = document.getElementById("service-fee");
     if (!items) {
         return;
+    }
+
+    function updateCheckoutFee() {
+        const fee = locationSelect && locationSelect.value === "delivery" ? 10 : 0;
+        if (destinationWrap) destinationWrap.classList.toggle("hidden", fee === 0);
+        if (serviceFeeDisplay) serviceFeeDisplay.textContent = fee.toFixed(2);
+        const subtotal = Number(total ? total.textContent : 0) || 0;
+        if (finalTotal) finalTotal.textContent = (subtotal + fee).toFixed(2);
+    }
+
+    if (locationSelect && !locationSelect.dataset.feeHandlerAttached) {
+        locationSelect.addEventListener("change", updateCheckoutFee);
+        locationSelect.dataset.feeHandlerAttached = "true";
     }
 
     items.innerHTML = "";
@@ -563,6 +584,7 @@ function showCheckout() {
         if (finalTotal) {
             finalTotal.textContent = "0";
         }
+        updateCheckoutFee();
 
         return;
     }
@@ -581,7 +603,7 @@ function showCheckout() {
                         border-b border-gray-100">
 
                 <span class="text-gray-700">
-                    ${item.name} × ${item.quantity}
+                    ${escapeHTML(item.name)} × ${item.quantity}
                 </span>
 
                 <span class="font-semibold text-gray-900">
@@ -597,10 +619,7 @@ function showCheckout() {
             amount.toFixed(2);
     }
 
-    if (finalTotal) {
-        finalTotal.textContent =
-            amount.toFixed(2);
-    }
+    updateCheckoutFee();
 }
 
 // ===============================
@@ -612,6 +631,7 @@ async function placeOrder() {
     const name = document.getElementById("name");
     const phone = document.getElementById("phone");
     const location = document.getElementById("location");
+    const destination = document.getElementById("delivery-destination");
 
     const payment = document.querySelector(
         'input[name="payment"]:checked'
@@ -622,18 +642,24 @@ async function placeOrder() {
         return;
     }
 
-    if (
-        name.value.trim() === "" ||
-        phone.value.trim() === "" ||
-        location.value.trim() === ""
-    ) {
+    if (name.value.trim() === "" || phone.value.trim() === "" || location.value === "") {
         showMessage("Please fill all the details.");
+        return;
+    }
+
+    if (location.value === "delivery" && (!destination || !destination.value.trim())) {
+        showMessage("Please enter your classroom or delivery location.");
         return;
     }
 
     // Check payment
     if (!payment) {
         showMessage("Please select a payment method.");
+        return;
+    }
+
+    if (payment.value === "UPI") {
+        showMessage("Verified UPI checkout is not configured yet. Please choose Pay at Canteen.");
         return;
     }
 
@@ -667,6 +693,10 @@ async function placeOrder() {
     const canteen =
         cart[0].canteen;
 
+    const orderLocation = location.value === "canteen"
+        ? "Canteen (student sitting in canteen)"
+        : "Delivery: " + destination.value.trim();
+
     // Order data
     const orderData = {
 
@@ -676,8 +706,7 @@ async function placeOrder() {
         phone:
             phone.value.trim(),
 
-        location:
-            location.value.trim(),
+        location: orderLocation,
 
         payment:
             payment.value,
@@ -714,7 +743,8 @@ async function placeOrder() {
 
                     headers: {
                         "Content-Type":
-                            "application/json"
+                            "application/json",
+                        "Authorization": "Bearer " + localStorage.getItem("studentAuthToken")
                     },
 
                     body:
@@ -756,7 +786,7 @@ async function placeOrder() {
                 studentEmail,
 
             location:
-                location.value.trim(),
+                orderLocation,
 
             payment:
                 payment.value,
@@ -769,6 +799,9 @@ async function placeOrder() {
 
             total:
                 result.total,
+
+            serviceFee:
+                result.service_fee,
 
             status:
                 result.status,
@@ -855,7 +888,7 @@ function showOrderDetails() {
             <div class="flex justify-between items-center py-3 border-b border-gray-100">
                 <div>
                     <p class="font-medium text-gray-900">
-                        ${item.name}
+                        ${escapeHTML(item.name)}
                     </p>
 
                     <p class="text-sm text-gray-500">
@@ -930,8 +963,8 @@ async function showOrders() {
 
     try {
         const response = await fetch(
-            "https://campusbite-1as0.onrender.com/api/my-orders/?email=" +
-            encodeURIComponent(studentEmail)
+            "https://campusbite-1as0.onrender.com/api/my-orders/",
+            { headers: { "Authorization": "Bearer " + localStorage.getItem("studentAuthToken") } }
         );
 
         const orders = await response.json();
@@ -979,7 +1012,7 @@ async function showOrders() {
                     itemsHTML += `
                         <div class="flex justify-between items-center py-2 border-b border-gray-100">
                             <span class="text-gray-700">
-                                ${item.name} × ${item.quantity}
+                                ${escapeHTML(item.name)} × ${item.quantity}
                             </span>
 
                             <span class="font-medium text-gray-900">
@@ -1006,7 +1039,7 @@ async function showOrders() {
                         </div>
 
                         <span class="inline-block bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-sm font-semibold">
-                            ${order.status}
+                            ${escapeHTML(order.status)}
                         </span>
 
                     </div>
@@ -1019,7 +1052,7 @@ async function showOrders() {
                             </span>
 
                             <p class="font-semibold text-gray-900 mt-1">
-                                ${order.canteen}
+                                ${escapeHTML(order.canteen)}
                             </p>
                         </div>
 
@@ -1029,7 +1062,7 @@ async function showOrders() {
                             </span>
 
                             <p class="text-gray-700 mt-1">
-                                ${order.created_at}
+                                ${escapeHTML(order.created_at)}
                             </p>
                         </div>
 
@@ -1079,7 +1112,7 @@ async function showOrders() {
                 </h2>
 
                 <p class="text-gray-500">
-                    ${error.message}
+                    ${escapeHTML(error.message)}
                 </p>
 
             </div>

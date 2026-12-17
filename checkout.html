@@ -64,7 +64,7 @@
             <section class="rounded-2xl bg-white p-6 shadow-md lg:col-span-2">
 
                 <h2 class="text-xl font-bold text-gray-900">
-                    Delivery Details
+                    Order Details
                 </h2>
 
 
@@ -112,27 +112,24 @@
                     <label
                         for="location"
                         class="mb-2 block text-sm font-semibold text-gray-700">
-                        Pickup Location
+                        Where are you ordering from?
                     </label>
 
                     <select
                         id="location"
                         class="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100">
 
-                        <option value="">
-                            Select pickup location
-                        </option>
-
-                        <option>
-                            Main Canteen
-                        </option>
-
-                        <option>
-                            College Building
-                        </option>
+                        <option value="">Choose an option</option>
+                        <option value="canteen">I am sitting in the canteen (no fee)</option>
+                        <option value="delivery">Classroom / elsewhere (₹10 service fee)</option>
 
                     </select>
 
+                </div>
+
+                <div id="delivery-destination-wrap" class="mt-5 hidden">
+                    <label for="delivery-destination" class="mb-2 block text-sm font-semibold text-gray-700">Classroom or delivery location</label>
+                    <input type="text" id="delivery-destination" placeholder="e.g. Room 204" class="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-100">
                 </div>
 
 
@@ -146,17 +143,18 @@
 
                     <!-- UPI -->
                     <label
-                        class="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 p-4 transition hover:border-orange-400 hover:bg-orange-50">
+                        class="flex cursor-not-allowed items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 opacity-70">
 
                         <input
                             type="radio"
                             name="payment"
                             value="UPI"
+                            disabled
                             class="h-4 w-4 accent-orange-500"
                         >
 
                         <span class="font-medium text-gray-700">
-                            📱 UPI
+                            UPI online (verified checkout not set up yet)
                         </span>
 
                     </label>
@@ -237,7 +235,7 @@
                     </span>
 
                     <span class="font-medium text-gray-900">
-                        ₹0
+                        ₹<span id="service-fee">0.00</span>
                     </span>
 
                 </div>
