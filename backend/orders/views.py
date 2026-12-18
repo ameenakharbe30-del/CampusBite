@@ -142,7 +142,7 @@ def kmes_menu(request):
     try:
         canteen = Canteen.objects.get(name="KMES Canteen")
 
-        menu_items = canteen.menu_items.filter(available=True)
+        menu_items = canteen.menu_items.all()
 
         data = []
 
@@ -152,7 +152,8 @@ def kmes_menu(request):
                 "id": item.id,
                 "name": item.name,
                 "price": float(item.price),
-                "canteen": canteen.name
+                "canteen": canteen.name,
+                "available": item.available,
             })
 
         return JsonResponse(data, safe=False)
@@ -175,9 +176,7 @@ def gm_menu(request):
             name="GM College Canteen"
         )
 
-        menu_items = canteen.menu_items.filter(
-            available=True
-        )
+        menu_items = canteen.menu_items.all()
 
         data = []
 
@@ -191,7 +190,9 @@ def gm_menu(request):
 
                 "price": float(item.price),
 
-                "canteen": canteen.name
+                "canteen": canteen.name,
+
+                "available": item.available,
 
             })
 

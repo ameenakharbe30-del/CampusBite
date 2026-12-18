@@ -154,12 +154,15 @@
 
                 items.forEach(function(item) {
 
+                    const isAvailable = item.available !== false;
+
                     const foodItem =
                         document.createElement("div");
 
 
                     foodItem.className =
-                        "overflow-hidden rounded-2xl bg-white shadow-md transition duration-300 hover:-translate-y-1 hover:shadow-xl";
+                        "overflow-hidden rounded-2xl bg-white shadow-md transition duration-300 " +
+                        (isAvailable ? "hover:-translate-y-1 hover:shadow-xl" : "opacity-80");
 
 
                     foodItem.innerHTML = `
@@ -212,6 +215,8 @@
                                 ${item.name}
                             </h3>
 
+                            ${isAvailable ? "" : '<span class="mt-2 inline-flex rounded-full bg-red-50 px-3 py-1 text-sm font-semibold text-red-700">Out of stock</span>'}
+
 
                             <div class="mt-5 flex items-center justify-between">
 
@@ -221,7 +226,8 @@
 
 
                                 <button
-                                    class="rounded-lg bg-orange-500 px-4 py-2 font-semibold text-white transition hover:bg-orange-600 active:scale-95"
+                                    ${isAvailable ? "" : "disabled aria-disabled=\"true\""}
+                                    class="rounded-lg px-4 py-2 font-semibold text-white transition active:scale-95 ${isAvailable ? "bg-orange-500 hover:bg-orange-600" : "cursor-not-allowed bg-gray-400"}"
                                     onclick="addToCart(
                                         ${item.id},
                                         '${item.name}',
@@ -229,7 +235,7 @@
                                         '${item.canteen}'
                                     )">
 
-                                    Add +
+                                    ${isAvailable ? "Add +" : "Unavailable"}
 
                                 </button>
 
