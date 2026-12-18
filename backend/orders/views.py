@@ -1,4 +1,5 @@
 import json
+import html
 import logging
 import secrets
 import urllib.error
@@ -51,6 +52,42 @@ def _send_student_login_code(email, code):
         f"Your CampusBite sign-in code is {code}. It expires in 10 minutes. "
         "If you did not request it, you can ignore this email."
     )
+    safe_code = html.escape(str(code))
+    html_message = f"""\
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f3f5f9;font-family:Arial,Helvetica,sans-serif;color:#172033;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Your CampusBite sign-in code expires in 10 minutes.</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f3f5f9;padding:32px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background:#ffffff;border:1px solid #e5e8ef;border-radius:18px;overflow:hidden;">
+        <tr><td style="height:7px;background:#ff6200;font-size:0;line-height:0;">&nbsp;</td></tr>
+        <tr><td style="padding:30px 34px 12px;">
+          <div style="font-size:23px;font-weight:800;letter-spacing:-0.5px;color:#111827;">Campus<span style="color:#ff6200;">Bite</span></div>
+          <div style="margin-top:25px;font-size:11px;font-weight:700;letter-spacing:1.8px;color:#ff6200;">ACCOUNT SECURITY</div>
+          <h1 style="margin:9px 0 8px;font-size:27px;line-height:1.25;color:#172033;">Verify your email</h1>
+          <p style="margin:0;font-size:15px;line-height:1.6;color:#5d687b;">Use this one-time code to securely sign in to your CampusBite account.</p>
+        </td></tr>
+        <tr><td style="padding:20px 34px 8px;">
+          <div style="padding:22px 18px;background:#fff7f1;border:1px solid #ffe1cd;border-radius:14px;text-align:center;">
+            <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;color:#8a5b42;">YOUR VERIFICATION CODE</div>
+            <div style="margin-top:12px;font-size:36px;line-height:1.2;font-weight:800;letter-spacing:9px;color:#f45100;">{safe_code}</div>
+          </div>
+        </td></tr>
+        <tr><td style="padding:16px 34px 0;">
+          <p style="margin:0;font-size:14px;line-height:1.6;color:#5d687b;">This code expires in <strong style="color:#172033;">10 minutes</strong>. For your security, never share it with anyone.</p>
+        </td></tr>
+        <tr><td style="padding:22px 34px 30px;">
+          <div style="padding:14px 16px;background:#f7f8fb;border-radius:10px;font-size:13px;line-height:1.6;color:#667085;">If you did not request this code, you can safely ignore this email. Your account remains secure.</div>
+          <p style="margin:22px 0 0;font-size:12px;color:#98a1b2;">CampusBite &middot; KMES Campus Canteen</p>
+        </td></tr>
+      </table>
+      <p style="max-width:560px;margin:16px 0 0;font-size:11px;line-height:1.5;color:#98a1b2;text-align:center;">This is an automated security email. Please do not reply.</p>
+    </td></tr>
+  </table>
+</body>
+</html>"""
     api_key = getattr(settings, "BREVO_API_KEY", "")
     if api_key:
         if not settings.DEFAULT_FROM_EMAIL:
@@ -60,6 +97,7 @@ def _send_student_login_code(email, code):
             "to": [{"email": email}],
             "subject": subject,
             "textContent": message,
+            "htmlContent": html_message,
         }).encode("utf-8")
         request = urllib.request.Request(
             "https://api.brevo.com/v3/smtp/email",
@@ -81,7 +119,7 @@ def _send_student_login_code(email, code):
         return
 
     if settings.DEBUG:
-        send_mail(subject, message, None, [email], fail_silently=False)
+        send_mail(subject, message, None, [email], html_message=html_message, fail_silently=False)
         return
     raise RuntimeError("BREVO_API_KEY is required to send email in production")
 
