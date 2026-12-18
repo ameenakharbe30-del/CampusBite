@@ -626,6 +626,8 @@ function showCheckout() {
 // PLACE ORDER
 // ===============================
 
+let orderSubmissionInProgress = false;
+
 async function placeOrder() {
 
     const name = document.getElementById("name");
@@ -666,10 +668,12 @@ async function placeOrder() {
     // Get logged-in student's email
     const studentEmail =
         localStorage.getItem("studentEmail");
+    const studentAuthToken =
+        localStorage.getItem("studentAuthToken");
 
-    if (!studentEmail) {
+    if (!studentEmail || !studentAuthToken) {
         showMessage(
-            "Please login before placing an order."
+            "Your sign-in session is missing or expired. Please log in again."
         );
         return;
     }
@@ -728,6 +732,15 @@ async function placeOrder() {
             })
     };
 
+    if (orderSubmissionInProgress) return;
+    orderSubmissionInProgress = true;
+    const submitButton = document.getElementById("place-order-button");
+    if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Sending order…";
+        submitButton.classList.add("opacity-60", "cursor-not-allowed");
+    }
+
     console.log(
         "Sending to Django:",
         orderData
@@ -752,8 +765,13 @@ async function placeOrder() {
                 }
             );
 
-        const result =
-            await response.json();
+        const responseText = await response.text();
+        let result;
+        try {
+            result = JSON.parse(responseText);
+        } catch (parseError) {
+            throw new Error("The order server returned an unexpected response (HTTP " + response.status + ").");
+        }
 
         console.log(
             "Django response:",
@@ -838,8 +856,15 @@ async function placeOrder() {
         );
 
         showMessage(
-            "Cannot connect to Django server."
+            "Could not confirm your order. Check My Orders before trying again to avoid a duplicate."
         );
+    } finally {
+        orderSubmissionInProgress = false;
+        if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.textContent = "Place Order";
+            submitButton.classList.remove("opacity-60", "cursor-not-allowed");
+        }
     }
 }
 
