@@ -5,6 +5,11 @@
 let previousOrderIds = [];
 let firstLoad = true;
 let ordersRequestPending = false;
+const workerOrderStatuses = ["Order Placed", "Preparing", "Ready", "Completed"];
+const workerOrderStatusFilter = new URLSearchParams(window.location.search).get("status");
+const activeWorkerOrderStatus = workerOrderStatuses.includes(workerOrderStatusFilter)
+    ? workerOrderStatusFilter
+    : "";
 
 function showNotification(message) {
     const notification = document.getElementById("notification");
@@ -101,6 +106,20 @@ async function loadWorkerOrders() {
         previousOrderIds = currentOrderIds;
         firstLoad = false;
 
+        const visibleOrders = activeWorkerOrderStatus
+            ? orders.filter(function (order) {
+                return order.status === activeWorkerOrderStatus;
+            })
+            : orders;
+        const filterBanner = document.getElementById("order-filter-banner");
+        const filterLabel = document.getElementById("order-filter-label");
+        if (filterBanner && filterLabel && activeWorkerOrderStatus) {
+            filterLabel.textContent = activeWorkerOrderStatus === "Order Placed"
+                ? "New orders"
+                : activeWorkerOrderStatus;
+            filterBanner.classList.remove("hidden");
+        }
+
 
         // ===============================
         // NO ORDERS
@@ -151,6 +170,19 @@ async function loadWorkerOrders() {
             return;
         }
 
+        if (visibleOrders.length === 0) {
+            const filterName = activeWorkerOrderStatus === "Order Placed"
+                ? "new orders"
+                : activeWorkerOrderStatus.toLowerCase() + " orders";
+            container.innerHTML = `
+                <div class="bg-white border border-gray-200 rounded-2xl shadow-sm p-10 text-center">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-2">No ${escapeHTML(filterName)}</h2>
+                    <p class="text-gray-500">There are no orders in this status right now.</p>
+                </div>
+            `;
+            return;
+        }
+
 
         container.innerHTML = "";
 
@@ -159,7 +191,7 @@ async function loadWorkerOrders() {
         // DISPLAY ORDERS
         // ===============================
 
-        orders.forEach(function (order) {
+        visibleOrders.forEach(function (order) {
 
             const serviceFee = Number(order.service_fee || 0);
             let items = "";
