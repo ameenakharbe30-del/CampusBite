@@ -9,6 +9,7 @@ from orders.views import (
     my_orders,
     worker_orders,
     staff_menu,
+    staff_sales_summary,
     update_order_status,
     staff_login,
     student_login,
@@ -29,6 +30,7 @@ def home(request):
             "/api/my-orders/",
             "/api/worker-orders/",
             "/api/staff-menu/",
+            "/api/staff-sales-summary/",
             "/api/update-order-status/"
         ]
     })
@@ -71,6 +73,11 @@ urlpatterns = [
     path(
         "api/staff-menu/",
         staff_menu
+    ),
+
+    path(
+        "api/staff-sales-summary/",
+        staff_sales_summary
     ),
 
     path(

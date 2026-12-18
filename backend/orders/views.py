@@ -4,14 +4,16 @@ import logging
 import secrets
 import urllib.error
 import urllib.request
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.db import transaction
+from django.db.models import Sum
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
@@ -547,6 +549,37 @@ def worker_orders(request):
         data,
         safe=False
     )
+
+
+def staff_sales_summary(request):
+    """Return today's order totals for the signed-in staff member's canteen."""
+    if request.method != "GET":
+        return JsonResponse({"error": "Only GET requests are allowed"}, status=405)
+
+    auth = _auth_payload(request)
+    if not auth or auth.get("role") != "staff" or not auth.get("canteen"):
+        return JsonResponse({"error": "Staff sign-in required"}, status=401)
+
+    india = ZoneInfo("Asia/Kolkata")
+    today = timezone.now().astimezone(india).date()
+    start = datetime.combine(today, time.min, tzinfo=india)
+    end = datetime.combine(today + timedelta(days=1), time.min, tzinfo=india)
+    orders = Order.objects.filter(
+        canteen__name=auth["canteen"],
+        created_at__gte=start,
+        created_at__lt=end,
+    )
+    billable_orders = orders.exclude(status="Cancelled")
+    total = billable_orders.aggregate(value=Sum("total"))["value"] or Decimal("0.00")
+
+    return JsonResponse({
+        "date": today.isoformat(),
+        "orders_count": orders.count(),
+        "order_value": float(total),
+        "completed_count": orders.filter(status="Completed").count(),
+        "pending_count": orders.filter(status__in=["Order Placed", "Preparing", "Ready"]).count(),
+        "cancelled_count": orders.filter(status="Cancelled").count(),
+    })
 
 
 @csrf_exempt
