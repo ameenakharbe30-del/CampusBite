@@ -216,6 +216,7 @@ def gm_menu(request):
 
 
 
+@csrf_exempt
 def create_order(request):
 
     if request.method != "POST":
