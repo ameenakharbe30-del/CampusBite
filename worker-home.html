@@ -88,6 +88,11 @@
 
     <main class="max-w-6xl mx-auto px-6 py-12">
 
+        <div id="staff-home-alert" role="status" aria-live="polite"
+             class="mb-6 hidden rounded-xl border border-orange-200 bg-orange-50 px-5 py-4 font-semibold text-orange-900">
+            <span id="staff-home-alert-text"></span>
+        </div>
+
 
         <!-- Heading -->
 
@@ -120,7 +125,34 @@
 
             </p>
 
+            <div class="mt-5 flex flex-wrap items-center gap-3">
+                <button type="button" onclick="enableStaffNotifications()"
+                        class="rounded-lg border border-orange-200 bg-white px-4 py-2.5 font-semibold text-orange-700 hover:bg-orange-50">
+                    Enable notifications
+                </button>
+                <span id="orders-updated" class="text-sm text-gray-500">Loading order counts…</span>
+            </div>
+
         </div>
+
+        <section aria-label="Order status summary" class="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded-2xl border border-orange-200 bg-white p-5 shadow-sm">
+                <p class="text-sm font-medium text-gray-500">New orders</p>
+                <p id="count-new" aria-live="polite" class="mt-2 text-3xl font-bold text-orange-600">—</p>
+            </div>
+            <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                <p class="text-sm font-medium text-gray-500">Preparing</p>
+                <p id="count-preparing" aria-live="polite" class="mt-2 text-3xl font-bold text-yellow-600">—</p>
+            </div>
+            <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                <p class="text-sm font-medium text-gray-500">Ready</p>
+                <p id="count-ready" aria-live="polite" class="mt-2 text-3xl font-bold text-green-600">—</p>
+            </div>
+            <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                <p class="text-sm font-medium text-gray-500">Completed</p>
+                <p id="count-completed" aria-live="polite" class="mt-2 text-3xl font-bold text-blue-600">—</p>
+            </div>
+        </section>
 
 
 
@@ -182,6 +214,8 @@
     ================================ -->
 
     <script src="staff-auth.js"></script>
+    <script src="staff-notifications.js"></script>
+    <script src="staff-home.js"></script>
     <script src="logout.js"></script>
 
 
