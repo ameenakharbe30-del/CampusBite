@@ -1764,3 +1764,14 @@
     }
   }
 }
+
+@layer utilities {
+  .bg-blue-50 {
+    background-color: #eff6ff;
+  }
+  @media (min-width: 64rem) {
+    .lg\:grid-cols-5 {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+}
