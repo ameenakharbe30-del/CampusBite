@@ -17,6 +17,11 @@
 
 <body class="bg-gray-50 text-gray-800 min-h-screen">
 
+    <div id="notification" role="status" aria-live="polite"
+         class="fixed top-5 right-5 z-50 hidden rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-lg">
+        <span id="notification-text" class="font-medium text-gray-800"></span>
+    </div>
+
 
     <!-- ===============================
          NAVBAR
@@ -72,6 +77,11 @@
                 </span>
 
             </a>
+
+            <button type="button" onclick="enableStaffNotifications()"
+                    class="ml-4 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:border-orange-300 hover:text-orange-700">
+                Enable browser notifications
+            </button>
 
         </div>
 
@@ -215,9 +225,9 @@
          JAVASCRIPT
     ================================ -->
 
-    <script src="gm-worker.js"></script>
-
     <script src="staff-auth.js"></script>
+    <script src="staff-notifications.js"></script>
+    <script src="gm-worker.js"></script>
 
 
     <!-- GM CANTEEN LOGIN PROTECTION -->

@@ -2,6 +2,22 @@
 // LOAD GM WORKER ORDERS
 // ===============================
 
+let ordersRequestPending = false;
+let previousOrderIds = [];
+let firstLoad = true;
+
+function showNotification(message) {
+    const notification = document.getElementById("notification");
+    const text = document.getElementById("notification-text");
+    if (!notification || !text) return;
+
+    text.textContent = message;
+    notification.classList.remove("hidden");
+    setTimeout(function () {
+        notification.classList.add("hidden");
+    }, 5000);
+}
+
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>\"']/g, function (character) {
         return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[character];
@@ -17,6 +33,11 @@ async function loadWorkerOrders() {
         return;
     }
 
+    if (ordersRequestPending) {
+        return;
+    }
+    ordersRequestPending = true;
+
     try {
 
         const response = await fetch(
@@ -26,6 +47,11 @@ async function loadWorkerOrders() {
 
         const orders =
             await response.json();
+
+        if (response.status === 401) {
+            logoutStaff();
+            return;
+        }
 
         console.log("GM Worker Orders:", orders);
 
@@ -37,6 +63,20 @@ async function loadWorkerOrders() {
             );
 
         }
+
+        const currentOrderIds = orders.map(function (order) {
+            return order.id;
+        });
+        if (!firstLoad) {
+            orders.forEach(function (order) {
+                if (!previousOrderIds.includes(order.id) && order.status === "Order Placed") {
+                    showNotification("New GM order received: #" + order.id);
+                    notifyStaffNewOrder(order);
+                }
+            });
+        }
+        previousOrderIds = currentOrderIds;
+        firstLoad = false;
 
 
         // ===============================
@@ -98,6 +138,7 @@ async function loadWorkerOrders() {
 
         orders.forEach(function(order) {
 
+            const serviceFee = Number(order.service_fee || 0);
             let items = "";
 
 
@@ -583,7 +624,7 @@ async function loadWorkerOrders() {
                                           text-gray-400
                                           mb-1">
 
-                                    Pickup
+                                    Delivery / pickup location
 
                                 </p>
 
@@ -646,6 +687,10 @@ async function loadWorkerOrders() {
                         <!-- Total -->
 
                         <div>
+
+                            <p class="mb-2 text-sm text-gray-500">
+                                ${serviceFee > 0 ? "Delivery service fee" : "Service fee"}: ₹${serviceFee.toFixed(2)}
+                            </p>
 
                             <p class="text-xs
                                       font-semibold
@@ -736,6 +781,8 @@ async function loadWorkerOrders() {
 
         `;
 
+    } finally {
+        ordersRequestPending = false;
     }
 
 }
@@ -770,6 +817,11 @@ async function updateOrderStatus(orderId, newStatus) {
 
         const result =
             await response.json();
+
+        if (response.status === 401) {
+            logoutStaff();
+            return;
+        }
 
 
         console.log(
@@ -936,3 +988,8 @@ async function updateOrderStatus(orderId, newStatus) {
 
 
 loadWorkerOrders();
+
+// Keep the GM order board current while it is open.
+setInterval(function () {
+    loadWorkerOrders();
+}, 5000);

@@ -4,29 +4,21 @@
 
 let previousOrderIds = [];
 let firstLoad = true;
+let ordersRequestPending = false;
 
 function showNotification(message) {
     const notification = document.getElementById("notification");
     const text = document.getElementById("notification-text");
-    const sound = document.getElementById("order-sound");
 
     if (!notification || !text) {
         return;
     }
 
     text.textContent = message;
-    notification.classList.add("show");
-
-    if (sound) {
-        sound.currentTime = 0;
-
-        sound.play().catch(function (error) {
-            console.log("Sound blocked:", error);
-        });
-    }
+    notification.classList.remove("hidden");
 
     setTimeout(function () {
-        notification.classList.remove("show");
+        notification.classList.add("hidden");
     }, 5000);
 }
 
@@ -49,6 +41,11 @@ async function loadWorkerOrders() {
         return;
     }
 
+    if (ordersRequestPending) {
+        return;
+    }
+    ordersRequestPending = true;
+
     try {
 
         const response = await fetch(
@@ -57,6 +54,11 @@ async function loadWorkerOrders() {
         );
 
         const orders = await response.json();
+
+        if (response.status === 401) {
+            logoutStaff();
+            return;
+        }
 
         console.log("KMES Worker Orders:", orders);
 
@@ -91,6 +93,7 @@ async function loadWorkerOrders() {
                 showNotification(
                     "New Order Received! Order #" + order.id
                 );
+                notifyStaffNewOrder(order);
 
             });
         }
@@ -158,6 +161,7 @@ async function loadWorkerOrders() {
 
         orders.forEach(function (order) {
 
+            const serviceFee = Number(order.service_fee || 0);
             let items = "";
 
 
@@ -620,7 +624,7 @@ async function loadWorkerOrders() {
                                           text-gray-400
                                           mb-1">
 
-                                    Pickup
+                                Delivery / pickup location
 
                                 </p>
 
@@ -678,6 +682,10 @@ async function loadWorkerOrders() {
                         <!-- TOTAL -->
 
                         <div>
+
+                            <p class="mb-2 text-sm text-gray-500">
+                                ${serviceFee > 0 ? "Delivery service fee" : "Service fee"}: ₹${serviceFee.toFixed(2)}
+                            </p>
 
                             <p class="text-xs
                                       font-semibold
@@ -764,6 +772,8 @@ async function loadWorkerOrders() {
 
         `;
 
+    } finally {
+        ordersRequestPending = false;
     }
 }
 
@@ -794,6 +804,11 @@ async function updateOrderStatus(orderId, newStatus) {
         );
 
         const result = await response.json();
+
+        if (response.status === 401) {
+            logoutStaff();
+            return;
+        }
 
         if (!response.ok) {
 

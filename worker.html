@@ -37,15 +37,6 @@
 
 
     <!-- ===============================
-         NOTIFICATION SOUND
-    ================================ -->
-
-    <audio id="order-sound">
-        <source src="notification.mp3" type="audio/mpeg">
-    </audio>
-
-
-    <!-- ===============================
          NAVBAR
     ================================ -->
 
@@ -89,6 +80,11 @@
                 ← Canteen Staff Home
 
             </a>
+
+            <button type="button" onclick="enableStaffNotifications()"
+                    class="ml-4 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:border-orange-300 hover:text-orange-700">
+                Enable browser notifications
+            </button>
 
         </div>
 
@@ -223,10 +219,9 @@
          JAVASCRIPT
     ================================ -->
 
-    <!-- Authentication first -->
+    <!-- Authentication runs before any staff API requests. -->
     <script src="staff-auth.js"></script>
-
-    <!-- KMES orders -->
+    <script src="staff-notifications.js"></script>
     <script src="worker.js"></script>
 
 </body>

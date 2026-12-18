@@ -490,6 +490,9 @@ def worker_orders(request):
             "total":
                 float(order.total),
 
+            "service_fee":
+                10.0 if order.location.startswith("Delivery:") else 0.0,
+
             "created_at":
                 order.created_at.strftime(
                     "%d %b %Y, %I:%M %p"
@@ -536,13 +539,16 @@ def update_order_status(request):
         if not auth or auth.get("role") != "staff" or not auth.get("canteen"):
             return JsonResponse({"error": "Staff sign-in required"}, status=401)
 
-        order_id = data.get("order_id")
+        try:
+            order_id = int(data.get("order_id"))
+        except (TypeError, ValueError):
+            return JsonResponse({"error": "Invalid order ID"}, status=400)
         status = data.get("status")
 
 
         # Check data
 
-        if not order_id or not status:
+        if order_id <= 0 or not status:
 
             return JsonResponse(
                 {
@@ -580,6 +586,19 @@ def update_order_status(request):
 
         if order.canteen.name != auth["canteen"]:
             return JsonResponse({"error": "This order belongs to another canteen"}, status=403)
+
+        allowed_next_statuses = {
+            "Order Placed": {"Preparing", "Cancelled"},
+            "Preparing": {"Ready", "Cancelled"},
+            "Ready": {"Completed"},
+            "Completed": set(),
+            "Cancelled": set(),
+        }
+        if status not in allowed_next_statuses.get(order.status, set()):
+            return JsonResponse(
+                {"error": f"Cannot change an order from {order.status} to {status}"},
+                status=400,
+            )
 
 
         # Update status
