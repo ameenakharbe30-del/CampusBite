@@ -548,6 +548,52 @@ def worker_orders(request):
     )
 
 
+@csrf_exempt
+def staff_menu(request):
+    """List and update availability for the signed-in staff member's canteen."""
+    auth = _auth_payload(request)
+    if not auth or auth.get("role") != "staff" or not auth.get("canteen"):
+        return JsonResponse({"error": "Staff sign-in required"}, status=401)
+
+    canteen_name = auth["canteen"]
+    if request.method == "GET":
+        items = MenuItem.objects.filter(canteen__name=canteen_name).order_by("name", "id")
+        return JsonResponse([
+            {
+                "id": item.id,
+                "name": item.name,
+                "price": float(item.price),
+                "available": item.available,
+            }
+            for item in items
+        ], safe=False)
+
+    if request.method != "POST":
+        return JsonResponse({"error": "Only GET and POST requests are allowed"}, status=405)
+
+    try:
+        data = _json_body(request)
+        item_id = int(data.get("item_id"))
+        available = data.get("available")
+        if item_id <= 0 or not isinstance(available, bool):
+            return JsonResponse({"error": "A valid menu item and availability are required"}, status=400)
+        item = MenuItem.objects.get(id=item_id, canteen__name=canteen_name)
+        item.available = available
+        item.save(update_fields=["available"])
+        return JsonResponse({
+            "success": True,
+            "id": item.id,
+            "available": item.available,
+        })
+    except (TypeError, ValueError):
+        return JsonResponse({"error": "Invalid menu item"}, status=400)
+    except MenuItem.DoesNotExist:
+        return JsonResponse({"error": "Menu item not found for this canteen"}, status=404)
+    except Exception:
+        logger.exception("Staff menu availability update failed")
+        return JsonResponse({"error": "Unable to update menu availability"}, status=500)
+
+
 
 
 
