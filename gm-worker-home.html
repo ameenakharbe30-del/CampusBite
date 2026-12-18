@@ -147,19 +147,19 @@
         </div>
 
         <section aria-label="Order status summary" class="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="rounded-2xl border border-orange-200 bg-white p-5 shadow-sm">
+            <div role="link" tabindex="0" aria-label="Show new orders" onclick="window.location.href='gm-worker.html?status=Order%20Placed'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" class="cursor-pointer rounded-2xl border border-orange-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2">
                 <p class="text-sm font-medium text-gray-500">New orders</p>
                 <p id="count-new" aria-live="polite" class="mt-2 text-3xl font-bold text-orange-600">—</p>
             </div>
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div role="link" tabindex="0" aria-label="Show preparing orders" onclick="window.location.href='gm-worker.html?status=Preparing'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" class="cursor-pointer rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-yellow-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2">
                 <p class="text-sm font-medium text-gray-500">Preparing</p>
                 <p id="count-preparing" aria-live="polite" class="mt-2 text-3xl font-bold text-yellow-600">—</p>
             </div>
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div role="link" tabindex="0" aria-label="Show ready orders" onclick="window.location.href='gm-worker.html?status=Ready'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" class="cursor-pointer rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-green-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2">
                 <p class="text-sm font-medium text-gray-500">Ready</p>
                 <p id="count-ready" aria-live="polite" class="mt-2 text-3xl font-bold text-green-600">—</p>
             </div>
-            <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div role="link" tabindex="0" aria-label="Show completed orders" onclick="window.location.href='gm-worker.html?status=Completed'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click()}" class="cursor-pointer rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-400 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2">
                 <p class="text-sm font-medium text-gray-500">Completed</p>
                 <p id="count-completed" aria-live="polite" class="mt-2 text-3xl font-bold text-blue-600">—</p>
             </div>
