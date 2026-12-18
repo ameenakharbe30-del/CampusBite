@@ -1,30 +1,33 @@
-# CampusBite 
+# CampusBite
 
-CampusBite is a campus canteen automation system that allows students to order food online and helps canteen staff manage orders.
+CampusBite is a web-based campus canteen ordering system. Students can browse menus, place orders, and track their status. Canteen staff can manage orders and menu availability.
+
+## Live Application
+
+(https://campusbiteeee.netlify.app/)
 
 ## Features
 
-- Student Login
-- Browse Canteen Menu
-- Add Food to Cart
-- Place Orders
-- View My Orders
-- Track Order Status
-- Staff Login
-- Manage Orders
+- Student sign-in with email verification codes
+- Separate menus for KMES and GM College canteens
+- Cart, checkout, order history, and status tracking
+- Staff dashboards for order and menu management
+- Out-of-stock items remain visible, with ordering disabled
+- Optional browser notifications for new orders
+- Daily order summaries for staff
 
-## Tech Stack
+## Technology
 
-- HTML
-- Tailwind CSS
-- JavaScript
-- Python
-- Django
-- SQLite
+- **Frontend:** HTML, JavaScript, Tailwind CSS
+- **Backend:** Python, Django
+- **Database:** SQLite by default; PostgreSQL supported through `DATABASE_URL`
+- **Email:** Brevo transactional email API
+- **Hosting:** Netlify (frontend) and Render (backend)
 
-## Live Website
-(https://campusbiteeee.netlify.app/)
+## Technical Challenges and Solutions
 
-## Developer
+- **Securing student sign-in:** Added email verification codes with expiration and request limits.
+- **Delivering verification emails:** Used Brevo’s HTTPS API for production email delivery because SMTP was unavailable on the hosting service.
+- **Handling unavailable menu items:** Kept out-of-stock items visible, disabled ordering, and added backend checks to reject unavailable items.
+- **Separating staff access:** Restricted staff order and menu operations to the canteen associated with each staff login.
 
-Ameena Kharbe
