@@ -92,6 +92,12 @@
 
 
     <script>
+        function escapeHTML(value) {
+            return String(value ?? "").replace(/[&<>\"']/g, function (character) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[character];
+            });
+        }
+
     async function loadOrders() {
 
         const container = document.getElementById("orders-list");
@@ -130,8 +136,8 @@
 
             // Get orders using student email
       const response = await fetch(
-    "https://campusbite-1as0.onrender.com/api/my-orders/?email=" +
-    encodeURIComponent(studentEmail)
+    "https://campusbite-1as0.onrender.com/api/my-orders/",
+    { headers: { "Authorization": "Bearer " + localStorage.getItem("studentAuthToken") } }
 );
 
             if (!response.ok) {
@@ -191,7 +197,7 @@
                                     py-3 border-b border-gray-100">
 
                             <span class="text-gray-700">
-                                ${item.name} × ${item.quantity}
+                                ${escapeHTML(item.name)} × ${item.quantity}
                             </span>
 
                             <strong class="text-gray-900">
@@ -228,7 +234,7 @@
 
 
                         <div class="text-sm text-gray-500">
-                            ${order.created_at}
+                            ${escapeHTML(order.created_at)}
                         </div>
 
                     </div>
@@ -253,7 +259,7 @@
                                 </span>
 
                                 <strong class="text-gray-900">
-                                    ${order.canteen}
+                                    ${escapeHTML(order.canteen)}
                                 </strong>
 
                             </div>
@@ -270,7 +276,7 @@
                                 </span>
 
                                 <strong class="text-gray-900">
-                                    ${order.customer_name}
+                                    ${escapeHTML(order.customer_name)}
                                 </strong>
 
                             </div>
@@ -287,7 +293,7 @@
                                 </span>
 
                                 <strong class="text-gray-900">
-                                    ${order.location}
+                                    ${escapeHTML(order.location)}
                                 </strong>
 
                             </div>
@@ -304,7 +310,7 @@
                                 </span>
 
                                 <strong class="text-gray-900">
-                                    ${order.payment}
+                                    ${escapeHTML(order.payment)}
                                 </strong>
 
                             </div>
@@ -348,7 +354,7 @@
 
                             <strong class="inline-block px-3 py-1 rounded-full
                                            bg-orange-100 text-orange-700 text-sm">
-                                ${order.status}
+                                ${escapeHTML(order.status)}
                             </strong>
 
                         </div>

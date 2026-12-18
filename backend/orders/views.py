@@ -16,10 +16,30 @@ from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.utils import timezone
 from django.contrib.auth.hashers import make_password
+from django.core import signing
+from django.conf import settings
 
 from .models import Canteen, MenuItem, Order, OrderItem, EmailLoginChallenge
 
 logger = logging.getLogger(__name__)
+
+AUTH_TOKEN_MAX_AGE = 30 * 24 * 60 * 60
+
+
+def _issue_auth_token(payload):
+    return signing.dumps(payload, salt="campusbite.auth")
+
+
+def _auth_payload(request):
+    authorization = request.headers.get("Authorization", "")
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        return None
+    try:
+        payload = signing.loads(token, salt="campusbite.auth", max_age=AUTH_TOKEN_MAX_AGE)
+    except signing.BadSignature:
+        return None
+    return payload if isinstance(payload, dict) else None
 
 
 def _send_student_login_code(email, code):
@@ -60,7 +80,10 @@ def _send_student_login_code(email, code):
             raise
         return
 
-    send_mail(subject, message, None, [email], fail_silently=False)
+    if settings.DEBUG:
+        send_mail(subject, message, None, [email], fail_silently=False)
+        return
+    raise RuntimeError("BREVO_API_KEY is required to send email in production")
 
 
 def _json_body(request):
@@ -170,7 +193,10 @@ def create_order(request):
 
         name = data.get("name")
         phone = data.get("phone")
-        student_email = data.get("student_email")
+        auth = _auth_payload(request)
+        if not auth or auth.get("role") != "student" or not auth.get("email"):
+            return JsonResponse({"error": "Please sign in to place an order"}, status=401)
+        student_email = auth["email"]
         location = data.get("location")
         payment = data.get("payment")
         canteen_name = data.get("canteen")
@@ -239,13 +265,10 @@ def create_order(request):
         }
         if len(menu_items) != len(quantities):
             return JsonResponse({"error": "One or more menu items are unavailable"}, status=400)
-        if student_email:
-            if not isinstance(student_email, str):
-                return JsonResponse({"error": "Invalid student email"}, status=400)
-            try:
-                validate_email(student_email)
-            except ValidationError:
-                return JsonResponse({"error": "Invalid student email"}, status=400)
+        try:
+            validate_email(student_email)
+        except ValidationError:
+            return JsonResponse({"error": "Invalid signed-in student"}, status=401)
         name, phone, location = name.strip()[:100], phone.strip()[:15], location.strip()[:255]
         service_fee = Decimal("10.00") if location.startswith("Delivery:") else Decimal("0.00")
 
@@ -338,16 +361,10 @@ def my_orders(request):
             status=405
         )
 
-    student_email = request.GET.get("email", "").strip().lower()
-
-    if not student_email:
-
-        return JsonResponse(
-            {
-                "error": "Student email is required"
-            },
-            status=400
-        )
+    auth = _auth_payload(request)
+    if not auth or auth.get("role") != "student" or not auth.get("email"):
+        return JsonResponse({"error": "Please sign in to view your orders"}, status=401)
+    student_email = auth["email"].strip().lower()
 
     orders = Order.objects.filter(
         student_email__iexact=student_email
@@ -424,18 +441,11 @@ def worker_orders(request):
             status=405
         )
 
-    # Get canteen from URL
-    canteen_name = request.GET.get("canteen")
-
-    if canteen_name:
-
-        orders = Order.objects.filter(
-            canteen__name=canteen_name
-        ).order_by("-created_at")
-
-    else:
-
-        orders = Order.objects.all().order_by("-created_at")
+    auth = _auth_payload(request)
+    if not auth or auth.get("role") != "staff" or not auth.get("canteen"):
+        return JsonResponse({"error": "Staff sign-in required"}, status=401)
+    canteen_name = auth["canteen"]
+    orders = Order.objects.filter(canteen__name=canteen_name).order_by("-created_at")
 
     data = []
 
@@ -520,7 +530,11 @@ def update_order_status(request):
 
     try:
 
-        data = json.loads(request.body)
+        data = _json_body(request)
+
+        auth = _auth_payload(request)
+        if not auth or auth.get("role") != "staff" or not auth.get("canteen"):
+            return JsonResponse({"error": "Staff sign-in required"}, status=401)
 
         order_id = data.get("order_id")
         status = data.get("status")
@@ -564,6 +578,9 @@ def update_order_status(request):
             id=order_id
         )
 
+        if order.canteen.name != auth["canteen"]:
+            return JsonResponse({"error": "This order belongs to another canteen"}, status=403)
+
 
         # Update status
 
@@ -593,11 +610,11 @@ def update_order_status(request):
         )
 
 
-    except Exception as e:
+    except Exception:
 
         return JsonResponse(
             {
-                "error": str(e)
+                "error": "Unable to update order status"
             },
             status=500
         )
@@ -641,45 +658,20 @@ def staff_login(request):
             )
 
 
-        # ===============================
-        # KMES STAFF
-        # ===============================
-
-        if (
-            username == "kmes_staff"
-            and password == "kmes123"
-            and canteen_name == "KMES Canteen"
-        ):
-
+        staff_accounts = {
+            "KMES Canteen": (settings.KMES_STAFF_USERNAME, settings.KMES_STAFF_PASSWORD, "worker-home.html"),
+            "GM College Canteen": (settings.GM_STAFF_USERNAME, settings.GM_STAFF_PASSWORD, "gm-worker-home.html"),
+        }
+        expected = staff_accounts.get(canteen_name)
+        if expected and (not expected[0] or not expected[1]):
+            return JsonResponse({"error": "Staff login is not configured"}, status=503)
+        if expected and username == expected[0] and password == expected[1]:
+            token = _issue_auth_token({"role": "staff", "canteen": canteen_name})
             return JsonResponse({
-
                 "success": True,
-
-                "canteen": "KMES Canteen",
-
-                "redirect": "worker-home.html"
-
-            })
-
-
-        # ===============================
-        # GM STAFF
-        # ===============================
-
-        if (
-            username == "gm_staff"
-            and password == "gm123"
-            and canteen_name == "GM College Canteen"
-        ):
-
-            return JsonResponse({
-
-                "success": True,
-
-                "canteen": "GM College Canteen",
-
-                "redirect": "gm-worker-home.html"
-
+                "canteen": canteen_name,
+                "token": token,
+                "redirect": expected[2],
             })
 
 
@@ -714,10 +706,13 @@ def student_login(request):
         )
 
     try:
-        data = json.loads(request.body)
+        data = _json_body(request)
 
-        email = data.get("email", "").strip().lower()
+        email = data.get("email", "")
         password = data.get("password", "")
+        if not isinstance(email, str) or not isinstance(password, str):
+            return JsonResponse({"error": "Please enter a valid email and password"}, status=400)
+        email = email.strip().lower()
 
         # Check that both fields are entered
         if not email or not password:
@@ -769,8 +764,12 @@ def verify_student_login(request):
         return JsonResponse({"error": "Only POST requests are allowed"}, status=405)
     try:
         data = _json_body(request)
-        email = data.get("email", "").strip().lower()
-        code = data.get("code", "").strip()
+        email = data.get("email", "")
+        code = data.get("code", "")
+        if not isinstance(email, str) or not isinstance(code, str):
+            return JsonResponse({"error": "Enter a valid email and six-digit code"}, status=400)
+        email = email.strip().lower()
+        code = code.strip()
         if not email or len(code) != 6 or not code.isdigit():
             return JsonResponse({"error": "Enter the six-digit code"}, status=400)
         challenge = EmailLoginChallenge.objects.filter(email__iexact=email).order_by("-created_at").first()
@@ -790,7 +789,8 @@ def verify_student_login(request):
             user.password = challenge.password_hash
             user.save(update_fields=["password"])
         challenge.delete()
-        return JsonResponse({"success": True, "email": email, "username": user.username, "redirect": "index.html"})
+        token = _issue_auth_token({"role": "student", "email": email})
+        return JsonResponse({"success": True, "email": email, "username": user.username, "token": token, "redirect": "index.html"})
     except Exception:
         logger.exception("Student login code verification failed")
         return JsonResponse({"error": "Unable to verify code"}, status=500)

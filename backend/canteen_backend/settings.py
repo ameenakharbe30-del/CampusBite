@@ -156,6 +156,10 @@ EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER)
 # Brevo's HTTPS API works on Render's free web services, which block SMTP ports.
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
+KMES_STAFF_USERNAME = os.environ.get("KMES_STAFF_USERNAME", "")
+KMES_STAFF_PASSWORD = os.environ.get("KMES_STAFF_PASSWORD", "")
+GM_STAFF_USERNAME = os.environ.get("GM_STAFF_USERNAME", "")
+GM_STAFF_PASSWORD = os.environ.get("GM_STAFF_PASSWORD", "")
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip()

@@ -104,6 +104,7 @@ async function staffLogin() {
             "staffCanteen",
             result.canteen
         );
+        localStorage.setItem("staffAuthToken", result.token);
 
 
         window.location.href =

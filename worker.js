@@ -35,6 +35,12 @@ function showNotification(message) {
 // LOAD KMES WORKER ORDERS
 // ===============================
 
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>\"']/g, function (character) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[character];
+    });
+}
+
 async function loadWorkerOrders() {
 
     const container = document.getElementById("worker-orders");
@@ -46,7 +52,8 @@ async function loadWorkerOrders() {
     try {
 
         const response = await fetch(
-           "https://campusbite-1as0.onrender.com/api/worker-orders/?canteen=GM%20College%20Canteen"
+           "https://campusbite-1as0.onrender.com/api/worker-orders/?canteen=KMES%20Canteen",
+           { headers: { "Authorization": "Bearer " + localStorage.getItem("staffAuthToken") } }
         );
 
         const orders = await response.json();
@@ -177,7 +184,7 @@ async function loadWorkerOrders() {
                             <span class="font-medium
                                          text-gray-800">
 
-                                ${item.name}
+                                ${escapeHTML(item.name)}
 
                             </span>
 
@@ -465,7 +472,7 @@ async function loadWorkerOrders() {
 
                             ${statusIcon}
 
-                            ${order.status}
+                            ${escapeHTML(order.status)}
 
                         </span>
 
@@ -496,7 +503,7 @@ async function loadWorkerOrders() {
                                        font-bold
                                        text-gray-900">
 
-                                ${order.canteen}
+                                ${escapeHTML(order.canteen)}
 
                             </h3>
 
@@ -570,7 +577,7 @@ async function loadWorkerOrders() {
                                 <p class="font-semibold
                                           text-gray-900">
 
-                                    ${order.customer_name}
+                                    ${escapeHTML(order.customer_name)}
 
                                 </p>
 
@@ -595,7 +602,7 @@ async function loadWorkerOrders() {
                                 <p class="font-medium
                                           text-gray-700">
 
-                                    ${order.phone}
+                                    ${escapeHTML(order.phone)}
 
                                 </p>
 
@@ -620,7 +627,7 @@ async function loadWorkerOrders() {
                                 <p class="font-medium
                                           text-gray-700">
 
-                                    ${order.location}
+                                    ${escapeHTML(order.location)}
 
                                 </p>
 
@@ -645,7 +652,7 @@ async function loadWorkerOrders() {
                                 <p class="font-medium
                                           text-gray-700">
 
-                                    ${order.payment}
+                                    ${escapeHTML(order.payment)}
 
                                 </p>
 
@@ -749,7 +756,7 @@ async function loadWorkerOrders() {
 
                 <p class="text-gray-500">
 
-                    ${error.message}
+                    ${escapeHTML(error.message)}
 
                 </p>
 
@@ -775,7 +782,8 @@ async function updateOrderStatus(orderId, newStatus) {
                 method: "POST",
 
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + localStorage.getItem("staffAuthToken")
                 },
 
                 body: JSON.stringify({

@@ -51,6 +51,7 @@ loginForm.addEventListener("submit", async function (event) {
             localStorage.setItem("studentEmail", data.email);
             localStorage.setItem("studentUsername", data.username);
             localStorage.setItem("studentLoggedIn", "true");
+            localStorage.setItem("studentAuthToken", data.token);
 
             // Go to homepage
             window.location.href = data.redirect;
