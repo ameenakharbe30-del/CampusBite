@@ -9,6 +9,9 @@ CampusBite is a web-based campus canteen ordering system. Students can browse me
 
 ## Screenshots
 
+### Home page
+![Home page](00-home.png)
+
 ### Choose a canteen
 ![Canteen selection](01-canteens.png)
 
