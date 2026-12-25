@@ -53,8 +53,14 @@ loginForm.addEventListener("submit", async function (event) {
             localStorage.setItem("studentLoggedIn", "true");
             localStorage.setItem("studentAuthToken", data.token);
 
-            // Go to homepage
-            window.location.href = data.redirect;
+            // Go back to the page that asked for login (cart, profile,
+            // menu...), otherwise the homepage the API suggests.
+            const returnPage = sessionStorage.getItem("studentLoginReturn");
+            sessionStorage.removeItem("studentLoginReturn");
+            window.location.href =
+                returnPage && /^[a-z0-9-]+\.html$/i.test(returnPage)
+                    ? returnPage
+                    : data.redirect;
 
         } else {
 

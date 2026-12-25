@@ -34,6 +34,33 @@ function showMessage(message) {
 
 
 
+
+// ===============================
+// STUDENT LOGIN CHECK
+// Browsing home/menus is public; ordering needs a student login.
+// ===============================
+
+function isStudentLoggedIn() {
+    return localStorage.getItem("studentLoggedIn") === "true" &&
+        !!localStorage.getItem("studentEmail") &&
+        !!localStorage.getItem("studentAuthToken");
+}
+
+function requireStudentLogin() {
+    if (isStudentLoggedIn()) {
+        return true;
+    }
+    sessionStorage.setItem(
+        "studentLoginReturn",
+        window.location.pathname.split("/").pop() || "index.html"
+    );
+    showMessage("Please login to order.");
+    setTimeout(function () {
+        window.location.href = "student-login.html";
+    }, 700);
+    return false;
+}
+
 // ===============================
 // CART COUNT
 // ===============================
@@ -83,6 +110,10 @@ function updateCartCount() {
 // ===============================
 
 function addToCart(id, name, price, canteen) {
+
+    if (!requireStudentLogin()) {
+        return;
+    }
 
     const cartKey = getCartKey();
 
