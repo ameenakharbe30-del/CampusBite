@@ -164,7 +164,8 @@ GM_STAFF_PASSWORD = os.environ.get("GM_STAFF_PASSWORD", "")
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.environ.get(
-        "CORS_ALLOWED_ORIGINS", "https://campusbiteeee.netlify.app"
+        "CORS_ALLOWED_ORIGINS",
+        "https://campusbiteeee.netlify.app,https://ameenakharbe30-del.github.io",
     ).split(",")
     if origin.strip()
 ]
