@@ -4,7 +4,7 @@ CampusBite is a web-based campus canteen ordering system. Students can browse me
 
 ## Live Application
 
-[campusbiteeee.netlify.app](https://campusbiteeee.netlify.app/)
+[ameenakharbe30-del.github.io/CampusBite](https://ameenakharbe30-del.github.io/CampusBite/)
 
 
 ## Screenshots
@@ -43,7 +43,7 @@ CampusBite is a web-based campus canteen ordering system. Students can browse me
 - **Backend:** Python, Django
 - **Database:** SQLite by default; PostgreSQL supported through `DATABASE_URL`
 - **Email:** Brevo transactional email API
-- **Hosting:** Netlify (frontend) and Render (backend)
+- **Hosting:** GitHub Pages (frontend) and Render (backend)
 
 ## Technical Challenges and Solutions
 
