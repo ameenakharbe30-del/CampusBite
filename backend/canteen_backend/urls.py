@@ -13,7 +13,10 @@ from orders.views import (
     update_order_status,
     staff_login,
     student_login,
-    verify_student_login
+    verify_student_login,
+    student_register,
+    student_forgot_password,
+    student_reset_password
 )
 
 
@@ -94,5 +97,8 @@ urlpatterns = [
     student_login
 ),
     path("api/student-login/verify/", verify_student_login),
+    path("api/student-register/", student_register),
+    path("api/student-forgot-password/", student_forgot_password),
+    path("api/student-reset-password/", student_reset_password),
 
 ]

@@ -25,12 +25,12 @@
         </span>
     </div>
 
-    <h1 class="text-3xl font-bold text-gray-900">
+    <h1 id="auth-heading" class="text-3xl font-bold text-gray-900">
         Student Login
     </h1>
 
-    <p class="text-gray-500 mt-2">
-        Sign in securely with a code sent to your email
+    <p id="auth-subheading" class="text-gray-500 mt-2">
+        Log in with your email and password
     </p>
 
 </div>
@@ -68,7 +68,7 @@
                     <input
                         type="password"
                         id="password"
-                        placeholder="Create your password"
+                        placeholder="Enter your password"
                         required
                         class="w-full px-4 py-3 border border-gray-300 rounded-xl
                                outline-none focus:ring-2 focus:ring-orange-500
@@ -85,6 +85,10 @@
                     <label for="verification-code" class="block text-sm font-medium text-gray-700 mb-2">Email verification code</label>
                     <input type="text" id="verification-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit code" class="w-full px-4 py-3 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-orange-500">
                     <p class="text-xs text-gray-500 mt-2">Check your inbox. The code expires in 10 minutes.</p>
+                    <div id="new-password-step" class="hidden mt-4">
+                        <label for="new-password" class="block text-sm font-medium text-gray-700 mb-2">New password</label>
+                        <input type="password" id="new-password" placeholder="Create a new password (min 6 characters)" class="w-full px-4 py-3 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-orange-500">
+                    </div>
                 </div>
 
                 <!-- Login Button -->
@@ -93,8 +97,13 @@
                     class="w-full bg-orange-500 hover:bg-orange-600
                            text-white font-semibold py-3 rounded-xl
                            transition">
-                    Continue
+                    Log in
                 </button>
+
+                <div class="flex items-center justify-between mt-5 text-sm">
+                    <button type="button" id="toggle-register" class="text-orange-600 font-medium hover:underline">New student? Create account</button>
+                    <button type="button" id="toggle-forgot" class="text-gray-500 hover:underline">Forgot password?</button>
+                </div>
 
             </form>
 

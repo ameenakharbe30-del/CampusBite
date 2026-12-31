@@ -835,69 +835,110 @@ def staff_login(request):
 # STUDENT LOGIN
 # ===============================
 
+def _student_credentials(data, require_password=True):
+    email = data.get("email", "")
+    password = data.get("password", "")
+    if not isinstance(email, str) or (require_password and not isinstance(password, str)):
+        return None, None, JsonResponse({"error": "Please enter a valid email and password"}, status=400)
+    email = email.strip().lower()
+    if not email or (require_password and not password):
+        return None, None, JsonResponse({"error": "Please enter your email and password"}, status=400)
+    try:
+        validate_email(email)
+    except ValidationError:
+        return None, None, JsonResponse({"error": "Enter a valid email address"}, status=400)
+    return email, password, None
+
+
+def _send_challenge(email, password_hash):
+    """Create+email a 6-digit challenge. Returns error response or None."""
+    now = timezone.now()
+    recent = EmailLoginChallenge.objects.filter(email__iexact=email, created_at__gte=now - timedelta(minutes=1)).exists()
+    if recent:
+        return JsonResponse({"error": "A code was sent recently. Please wait a minute before requesting another."}, status=429)
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    challenge = EmailLoginChallenge(email=email, password_hash=password_hash, expires_at=now + timedelta(minutes=10))
+    challenge.set_code(code)
+    challenge.save()
+    try:
+        _send_student_login_code(email, code)
+    except Exception:
+        challenge.delete()
+        logger.exception("Unable to send student verification email")
+        return JsonResponse({"error": "Email delivery is not configured. Please contact the site administrator."}, status=503)
+    return None
+
+
+def _verified_challenge(email, code):
+    """Return (challenge, error_response). Enforces expiry + attempt limit."""
+    if len(code) != 6 or not code.isdigit():
+        return None, JsonResponse({"error": "Enter the six-digit code"}, status=400)
+    challenge = EmailLoginChallenge.objects.filter(email__iexact=email).order_by("-created_at").first()
+    if not challenge or challenge.expires_at <= timezone.now():
+        return None, JsonResponse({"error": "Code expired. Please start again."}, status=400)
+    if challenge.attempts >= 5:
+        challenge.delete()
+        return None, JsonResponse({"error": "Too many incorrect attempts. Please start again."}, status=429)
+    if not challenge.check_code(code):
+        challenge.attempts += 1
+        challenge.save(update_fields=["attempts"])
+        return None, JsonResponse({"error": "Incorrect verification code"}, status=401)
+    return challenge, None
+
+
+def _student_success(user, email):
+    token = _issue_auth_token({"role": "student", "email": email})
+    return JsonResponse({"success": True, "email": email, "username": user.username, "token": token, "redirect": "index.html"})
+
+
 @csrf_exempt
 def student_login(request):
+    """Returning students: email + password logs in directly, no OTP."""
     if request.method != "POST":
-        return JsonResponse(
-            {"error": "Only POST requests are allowed"},
-            status=405
-        )
-
+        return JsonResponse({"error": "Only POST requests are allowed"}, status=405)
     try:
-        data = _json_body(request)
-
-        email = data.get("email", "")
-        password = data.get("password", "")
-        if not isinstance(email, str) or not isinstance(password, str):
-            return JsonResponse({"error": "Please enter a valid email and password"}, status=400)
-        email = email.strip().lower()
-
-        # Check that both fields are entered
-        if not email or not password:
-            return JsonResponse(
-                {"error": "Please enter your email and password"},
-                status=400
-            )
-
-        try:
-            validate_email(email)
-        except ValidationError:
-            return JsonResponse({"error": "Enter a valid email address"}, status=400)
-
+        email, password, error = _student_credentials(_json_body(request))
+        if error:
+            return error
         user = User.objects.filter(email__iexact=email).first()
-        if user:
-            authenticated_user = authenticate(username=user.username, password=password)
-            if authenticated_user is None:
-                return JsonResponse({"error": "Invalid password"}, status=401)
+        if user is None:
+            return JsonResponse({"error": "No account found for this email. Please create an account first."}, status=404)
+        if authenticate(username=user.username, password=password) is None:
+            return JsonResponse({"error": "Invalid password"}, status=401)
+        return _student_success(user, email)
+    except Exception:
+        logger.exception("Student login failed")
+        return JsonResponse({"error": "Unable to login"}, status=500)
 
-        # Send the verification code only after the password is accepted.
-        now = timezone.now()
-        recent = EmailLoginChallenge.objects.filter(email__iexact=email, created_at__gte=now - timedelta(minutes=1)).exists()
-        if recent:
-            return JsonResponse({"error": "A code was sent recently. Please wait a minute before requesting another."}, status=429)
 
-        code = f"{secrets.randbelow(1_000_000):06d}"
-        challenge = EmailLoginChallenge(email=email, password_hash=make_password(password), expires_at=now + timedelta(minutes=10))
-        challenge.set_code(code)
-        challenge.save()
-        try:
-            _send_student_login_code(email, code)
-        except Exception:
-            challenge.delete()
-            logger.exception("Unable to send student login verification email")
-            return JsonResponse({"error": "Email delivery is not configured. Please contact the site administrator."}, status=503)
-
-        # Do not report a successful login until the code is verified. This
-        # also prevents older frontend code from treating the send step as login.
+@csrf_exempt
+def student_register(request):
+    """New students: email + password sends an OTP to verify the email."""
+    if request.method != "POST":
+        return JsonResponse({"error": "Only POST requests are allowed"}, status=405)
+    try:
+        email, password, error = _student_credentials(_json_body(request))
+        if error:
+            return error
+        if len(password) < 6:
+            return JsonResponse({"error": "Password must be at least 6 characters"}, status=400)
+        if User.objects.filter(email__iexact=email).exists():
+            return JsonResponse({"error": "An account with this email already exists. Please log in."}, status=409)
+        error = _send_challenge(email, make_password(password))
+        if error:
+            return error
         return JsonResponse({"verification_required": True, "email": email, "message": "Verification code sent"})
-
-    except Exception as e:
-        logger.exception("Student login verification request failed")
+    except Exception:
+        logger.exception("Student registration request failed")
         return JsonResponse({"error": "Unable to start verification"}, status=500)
 
 
 @csrf_exempt
 def verify_student_login(request):
+    """Verify the registration OTP, create the account and log in.
+
+    Kept at the original URL; it no longer logs existing users in.
+    """
     if request.method != "POST":
         return JsonResponse({"error": "Only POST requests are allowed"}, status=405)
     try:
@@ -907,28 +948,78 @@ def verify_student_login(request):
         if not isinstance(email, str) or not isinstance(code, str):
             return JsonResponse({"error": "Enter a valid email and six-digit code"}, status=400)
         email = email.strip().lower()
-        code = code.strip()
-        if not email or len(code) != 6 or not code.isdigit():
-            return JsonResponse({"error": "Enter the six-digit code"}, status=400)
-        challenge = EmailLoginChallenge.objects.filter(email__iexact=email).order_by("-created_at").first()
-        if not challenge or challenge.expires_at <= timezone.now():
+        challenge, error = _verified_challenge(email, code.strip())
+        if error:
+            return error
+        if not challenge.password_hash:
             return JsonResponse({"error": "Code expired. Please start again."}, status=400)
-        if challenge.attempts >= 5:
+        user = User.objects.filter(email__iexact=email).first()
+        if user is not None:
             challenge.delete()
-            return JsonResponse({"error": "Too many incorrect attempts. Please start again."}, status=429)
-        if not challenge.check_code(code):
-            challenge.attempts += 1
-            challenge.save(update_fields=["attempts"])
-            return JsonResponse({"error": "Incorrect verification code"}, status=401)
+            return JsonResponse({"error": "An account with this email already exists. Please log in."}, status=409)
+        user = User.objects.create_user(username=email, email=email, password=None)
+        user.password = challenge.password_hash
+        user.save(update_fields=["password"])
+        challenge.delete()
+        return _student_success(user, email)
+    except Exception:
+        logger.exception("Student registration code verification failed")
+        return JsonResponse({"error": "Unable to verify code"}, status=500)
 
+
+@csrf_exempt
+def student_forgot_password(request):
+    """Send a reset OTP if the account exists; reply generically either way."""
+    if request.method != "POST":
+        return JsonResponse({"error": "Only POST requests are allowed"}, status=405)
+    try:
+        email, _, error = _student_credentials(_json_body(request), require_password=False)
+        if error:
+            return error
+        generic = JsonResponse({"verification_required": True, "email": email,
+                                "message": "If an account exists for this email, a verification code has been sent."})
+        if not User.objects.filter(email__iexact=email).exists():
+            return generic
+        # Empty password_hash marks a reset challenge (vs registration).
+        error = _send_challenge(email, "")
+        if error and error.status_code == 429:
+            return generic  # do not reveal account existence via rate limit
+        if error:
+            return error
+        return generic
+    except Exception:
+        logger.exception("Student forgot-password request failed")
+        return JsonResponse({"error": "Unable to start verification"}, status=500)
+
+
+@csrf_exempt
+def student_reset_password(request):
+    """Verify reset OTP and set the new password, then log in."""
+    if request.method != "POST":
+        return JsonResponse({"error": "Only POST requests are allowed"}, status=405)
+    try:
+        data = _json_body(request)
+        email = data.get("email", "")
+        code = data.get("code", "")
+        new_password = data.get("new_password", "")
+        if not isinstance(email, str) or not isinstance(code, str) or not isinstance(new_password, str):
+            return JsonResponse({"error": "Enter a valid email, code and new password"}, status=400)
+        email = email.strip().lower()
+        if len(new_password) < 6:
+            return JsonResponse({"error": "Password must be at least 6 characters"}, status=400)
+        challenge, error = _verified_challenge(email, code.strip())
+        if error:
+            return error
+        if challenge.password_hash:
+            return JsonResponse({"error": "Code expired. Please start again."}, status=400)
         user = User.objects.filter(email__iexact=email).first()
         if user is None:
-            user = User.objects.create_user(username=email, email=email, password=None)
-            user.password = challenge.password_hash
-            user.save(update_fields=["password"])
+            challenge.delete()
+            return JsonResponse({"error": "Code expired. Please start again."}, status=400)
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
         challenge.delete()
-        token = _issue_auth_token({"role": "student", "email": email})
-        return JsonResponse({"success": True, "email": email, "username": user.username, "token": token, "redirect": "index.html"})
+        return _student_success(user, email)
     except Exception:
-        logger.exception("Student login code verification failed")
-        return JsonResponse({"error": "Unable to verify code"}, status=500)
+        logger.exception("Student password reset failed")
+        return JsonResponse({"error": "Unable to reset password"}, status=500)
